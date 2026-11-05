@@ -1847,7 +1847,7 @@ export default function WeekView() {
 
                           return (
                             <TimetableItem
-                              key={`${item.period || itemIndex}-${item.startTime}-${item.endTime}-${item.className}`}
+                              key={`${item.period || itemIndex}-${item.startTime}-${item.endTime}-${item.className}-${item.group || itemIndex}`}
                               item={item}
                               top={top}
                               height={height}

@@ -196,7 +196,7 @@ export interface SpecialScheduleResponse {
   historicAvailability: HistoricAvailabilityPayload;
 }
 
-const API_BASE_URL = 'https://orar-api.ceiti.md/v1';
+const TRPC_BASE_URL = 'https://api.orar.ceiti.md/trpc';
 const CEITI_REQUEST_TIMEOUT_MS = 10000;
 const CEITI_REQUEST_MAX_ATTEMPTS = 3;
 const CEITI_RETRY_BASE_DELAY_MS = 500;
@@ -365,6 +365,187 @@ const PERIOD_TIMES_CACHE_KEY = 'period_times_cache';
 const LAST_PERIOD_SYNC_KEY = 'last_period_sync';
 // Removed interval logic: we now refresh on app load & manual refresh.
 const PERIOD_SYNC_INTERVAL = 0; // No interval-based skip; kept for backward compatibility
+let serverWeekOf: string | null = null;
+let serverWeekIsEven: boolean | null = null;
+
+interface TrpcProcedureResult {
+  result?: {
+    data?: {
+      json?: unknown;
+    };
+  };
+}
+
+interface TrpcGroupItem {
+  id: string;
+  name: string;
+  classTeacher?: string;
+}
+
+interface TrpcPeriod {
+  number: number;
+  startTime: string;
+  endTime: string;
+}
+
+interface TrpcLesson {
+  subject?: { name?: string; short?: string };
+  teachers?: string[];
+  classrooms?: string[];
+  classes?: {
+    name?: string;
+    groups?: { name?: string; entireClass?: boolean }[];
+  }[];
+  cardId?: string;
+}
+
+interface TrpcScheduleResponse {
+  days?: Record<
+    string,
+    Record<string, { both?: TrpcLesson[]; odd?: TrpcLesson[]; even?: TrpcLesson[] }>
+  >;
+  usedPeriods?: number[];
+}
+
+const trpcInput = (input: unknown, isUndefined = false): Record<string, unknown> =>
+  isUndefined
+    ? { json: null, meta: { values: ['undefined'], v: 1 } }
+    : { json: input };
+
+const readTrpcJson = (payload: unknown): unknown => {
+  const result = payload as TrpcProcedureResult;
+  const data = result.result?.data;
+  if (!data || !('json' in data)) {
+    throw new Error('tRPC response did not contain data');
+  }
+  return data.json;
+};
+
+const fetchTrpc = async (procedures: string[], inputs: unknown[]): Promise<unknown[]> => {
+  const input = Object.fromEntries(
+    inputs.map((value, index) => [
+      String(index),
+      trpcInput(value, value === undefined),
+    ]),
+  );
+  const query = `batch=1&input=${encodeURIComponent(JSON.stringify(input))}`;
+  const response = await fetchCeitiWithRetry(`${TRPC_BASE_URL}/${procedures.join(',')}?${query}`);
+  if (!response.ok) {
+    throw new Error(`tRPC request failed with status ${response.status}`);
+  }
+  const payload: unknown = await response.json();
+  if (!Array.isArray(payload)) {
+    throw new Error('Invalid tRPC response');
+  }
+  return payload.map(readTrpcJson);
+};
+
+const fetchActiveSchedule = async (): Promise<{
+  importId: string;
+  periods: TrpcPeriod[];
+  weekOf?: string;
+}> => {
+  const [active, publicSettings] = await fetchTrpc(
+    ['schedule.active', 'settings.public'],
+    [undefined, undefined],
+  );
+  if (!isRecord(active) || typeof active.importId !== 'string') {
+    throw new Error('Schedule import ID is missing');
+  }
+  const currentWeek = isRecord(publicSettings) ? publicSettings.currentWeek : null;
+  if (isRecord(currentWeek)) {
+    serverWeekOf = typeof currentWeek.weekOf === 'string' ? currentWeek.weekOf : null;
+    serverWeekIsEven = currentWeek.parity === 'even' ? true : currentWeek.parity === 'odd' ? false : null;
+  }
+  return {
+    importId: active.importId,
+    periods: Array.isArray(active.periods) ? (active.periods as TrpcPeriod[]) : [],
+    weekOf: serverWeekOf || undefined,
+  };
+};
+
+const fetchTrpcGroups = async (): Promise<Group[]> => {
+  const active = await fetchActiveSchedule();
+  const [items] = await fetchTrpc(
+    ['schedule.items'],
+    [{ importId: active.importId, kind: 'group' }],
+  );
+  return normalizeTrpcGroups(items);
+};
+
+const getMondayDateKey = (date: Date): string => {
+  const monday = new Date(date);
+  const day = monday.getDay();
+  monday.setDate(monday.getDate() + (day === 0 ? -6 : 1 - day));
+  return format(monday, 'yyyy-MM-dd');
+};
+
+const normalizeTrpcGroups = (items: unknown): Group[] => {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter((item): item is TrpcGroupItem => isRecord(item) && typeof item.id === 'string')
+    .map((item) => ({
+      _id: item.id,
+      id: item.id,
+      name: item.name,
+      diriginte: { name: item.classTeacher || '' },
+    }));
+};
+
+const normalizeTrpcSchedule = (
+  schedule: TrpcScheduleResponse,
+  periods: TrpcPeriod[],
+): ApiResponse => {
+  const data: Record<string, { [key: string]: DaySchedule }> = {};
+  Object.entries(schedule.days || {}).forEach(([dayName, dayPeriods]) => {
+    data[dayName] = {};
+    Object.entries(dayPeriods || {}).forEach(([periodNumber, periodData]) => {
+      const mapLessons = (lessons: TrpcLesson[] | undefined, weeks: string): ScheduleItem[] =>
+        (lessons || []).map((lesson, index) => {
+          const classInfo = lesson.classes?.[0];
+          const groupInfo = classInfo?.groups?.[0];
+          return {
+            _id: lesson.cardId || `${dayName}:${periodNumber}:${weeks}:${index}`,
+            subjectid: { name: lesson.subject?.name || lesson.subject?.short || 'Unknown subject' },
+            teacherids: { name: lesson.teachers?.[0] || '' },
+            classroomids: { name: lesson.classrooms?.[0] || '' },
+            groupids: {
+              name: groupInfo?.name || classInfo?.name || '',
+              entireclass: groupInfo?.entireClass ? 'true' : 'false',
+            },
+            cards: { period: periodNumber, weeks, days: dayName },
+          };
+        });
+
+      data[dayName][periodNumber] = {
+        both: mapLessons(periodData?.both, 'both'),
+        par: mapLessons(periodData?.even, 'par'),
+        impar: mapLessons(periodData?.odd, 'impar'),
+      };
+    });
+  });
+
+  return {
+    data: {
+      monday: data.monday || {},
+      tuesday: data.tuesday || {},
+      wednesday: data.wednesday || {},
+      thursday: data.thursday || {},
+      friday: data.friday || {},
+      ...Object.fromEntries(
+        Object.entries(data).filter(
+          ([dayName]) =>
+            !['monday', 'tuesday', 'wednesday', 'thursday', 'friday'].includes(dayName),
+        ),
+      ),
+    },
+    periods: periods.map((period) => ({
+      _id: String(period.number),
+      starttime: period.startTime,
+      endtime: period.endTime,
+    })),
+  };
+};
 
 type SettingsListener = () => void;
 
@@ -1161,12 +1342,7 @@ export const scheduleService = {
       }
 
       // If no cached groups, fetch from API
-      const response = await fetchCeitiWithRetry(`${API_BASE_URL}/grupe`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch groups');
-      }
-
-      const groups: Group[] = await response.json();
+      const groups = await fetchTrpcGroups();
 
       // Cache the groups for later use
       await AsyncStorage.setItem(CACHE_KEYS.GROUPS, JSON.stringify(groups));
@@ -1195,12 +1371,7 @@ export const scheduleService = {
         return this.getGroups();
       }
 
-      const response = await fetchCeitiWithRetry(`${API_BASE_URL}/grupe`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch groups');
-      }
-
-      const groups: Group[] = await response.json();
+      const groups = await fetchTrpcGroups();
       this.cachedGroups = groups;
       await AsyncStorage.setItem(CACHE_KEYS.GROUPS, JSON.stringify(groups));
 
@@ -1340,11 +1511,25 @@ export const scheduleService = {
 
   async fetchAndCacheSchedule(groupId: string): Promise<ApiResponse> {
     try {
-      const response = await fetchCeitiWithRetry(`${API_BASE_URL}/orar?_id=${groupId}&tip=class`);
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-      const data = await response.json();
+      const active = await fetchActiveSchedule();
+      const importId = active.importId;
+
+      const [schedulePayload] = await fetchTrpc(
+        ['schedule.get', 'schedule.replacements'],
+        [
+          { importId, kind: 'group', id: groupId },
+          {
+            importId,
+            kind: 'group',
+            id: groupId,
+            weekOf: active.weekOf || getMondayDateKey(new Date()),
+          },
+        ],
+      );
+      const data = normalizeTrpcSchedule(
+        (schedulePayload || {}) as TrpcScheduleResponse,
+        active.periods,
+      );
 
       // Sync date-based times and overrides before transforming schedule.
       await this.syncPeriodTimes();
@@ -1482,17 +1667,16 @@ export const scheduleService = {
   async hasInternetConnection(): Promise<boolean> {
     try {
       if (Platform.OS !== 'web') {
-        const endpoints = [`${API_BASE_URL}/grupe`];
+        const endpoints = [`${TRPC_BASE_URL}/schedule.active?batch=1&input=${encodeURIComponent(
+          JSON.stringify({ 0: { json: null, meta: { values: ['undefined'], v: 1 } } }),
+        )}`];
 
         for (const endpoint of endpoints) {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 5000);
 
           try {
-            const response = await fetch(endpoint, {
-              method: 'HEAD',
-              signal: controller.signal,
-            });
+            const response = await fetch(endpoint, { signal: controller.signal });
             clearTimeout(timeoutId);
             if (response.ok) {
               return true;
@@ -2476,7 +2660,7 @@ export const scheduleService = {
     );
     const sessionKey = this.getSpecialScheduleSessionKey(type, normalizedGroup);
 
-    if (this.specialScheduleFetchedThisSession.has(sessionKey)) {
+    if (!forceRefresh && this.specialScheduleFetchedThisSession.has(sessionKey)) {
       const cached = await this.readSpecialScheduleCache(type, normalizedGroup, false);
       if (cached) {
         return type === 'thesis'
@@ -3122,8 +3306,10 @@ export const scheduleService = {
 
   isEvenWeek(date: Date): boolean {
     const weekMs = 7 * 24 * 60 * 60 * 1000;
-    const diffWeeks = Math.floor((date.getTime() - REFERENCE_DATE.getTime()) / weekMs);
-    return diffWeeks % 2 === 0;
+    const referenceDate = serverWeekOf ? new Date(`${serverWeekOf}T12:00:00`) : REFERENCE_DATE;
+    const diffWeeks = Math.floor((date.getTime() - referenceDate.getTime()) / weekMs);
+    if (serverWeekIsEven === null) return diffWeeks % 2 === 0;
+    return serverWeekIsEven ? diffWeeks % 2 === 0 : diffWeeks % 2 !== 0;
   },
 
   // Custom period management
@@ -3260,6 +3446,9 @@ export const scheduleService = {
       }
 
       // Ensure we have a selected group; attempt to find default if missing
+      if (force) {
+        await this.refreshGroups(true);
+      }
       if (!this.settings.selectedGroupId) {
         await this.findAndSetDefaultGroup();
       }
@@ -3279,6 +3468,7 @@ export const scheduleService = {
         await Promise.all([
           this.syncPeriodTimes(true),
           this.getAcademicCalendarForDate(new Date(), this.settings.selectedGroupName, true),
+          this.getExamAndThesisSchedule(this.settings.selectedGroupName, true),
         ]);
         let fresh = await this.fetchAndCacheSchedule(groupId);
         let transformed = this.transformScheduleData(fresh);

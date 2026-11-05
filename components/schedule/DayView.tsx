@@ -1792,7 +1792,7 @@ export default function DayView() {
 
               return (
                 <View
-                  key={`${item.period || 'period'}-${item.startTime}-${item.endTime}-${item.className}`}
+                  key={`${item.period || 'period'}-${item.startTime}-${item.endTime}-${item.className}-${item.group || index}`}
                   style={[styles.scheduleItem]}
                   onLayout={(event) => {
                     item._height = event.nativeEvent.layout.height;

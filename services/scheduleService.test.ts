@@ -105,3 +105,88 @@ it('tags the timetable source group without mutating the cached source object', 
   expect(scheduleService.transformScheduleData(data, 'group-a').colorGroupId).toBe('group-a');
   expect(data.colorGroupId).toBeUndefined();
 });
+
+it('decodes batched tRPC responses when refreshing groups', async () => {
+  scheduleService.cachedGroups = [];
+  jest.spyOn(scheduleService, 'hasInternetConnection').mockResolvedValue(true);
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    const requestInput = JSON.parse(
+      decodeURIComponent(new URL(url).searchParams.get('input') || '{}'),
+    );
+    if (url.includes('schedule.items')) {
+      expect(requestInput['0']).toEqual({
+        json: { importId: 'import-id', kind: 'group' },
+      });
+    } else {
+      expect(requestInput['0']).toEqual({ json: null, meta: { values: ['undefined'], v: 1 } });
+    }
+    const payload = url.includes('schedule.items')
+      ? [
+          {
+            result: {
+              data: {
+                json: [{ id: 'group-id', name: 'P-2432', classTeacher: 'Teacher' }],
+              },
+            },
+          },
+        ]
+      : [
+          {
+            result: {
+              data: {
+                json: {
+                  importId: 'import-id',
+                  periods: [],
+                },
+              },
+            },
+          },
+          {
+            result: {
+              data: {
+                json: {
+                  currentWeek: { parity: 'even', weekOf: '2026-11-02' },
+                },
+              },
+            },
+          },
+        ];
+    return {
+      ok: true,
+      json: async () => payload,
+    } as Response;
+  });
+
+  await expect(scheduleService.refreshGroups(true)).resolves.toEqual([
+    {
+      _id: 'group-id',
+      id: 'group-id',
+      name: 'P-2432',
+      diriginte: { name: 'Teacher' },
+    },
+  ]);
+});
+
+it('allows forced refreshes to bypass the official schedule session cache', async () => {
+  scheduleService._ready = true;
+  scheduleService.specialScheduleFetchedThisSession.clear();
+  scheduleService.specialScheduleInFlight.clear();
+  const fetchOfficialSchedule = jest
+    .spyOn(scheduleService, 'fetchJsonWithHistoricFallback')
+    .mockResolvedValue({
+      available: true,
+      events: [
+        {
+          date: '2026-11-05',
+          subject: 'Mathematics',
+          time: '08:00',
+        },
+      ],
+    });
+
+  await scheduleService.getSpecialSchedule('exam', 'P-2432');
+  await scheduleService.getSpecialSchedule('exam', 'P-2432', true);
+
+  expect(fetchOfficialSchedule).toHaveBeenCalledTimes(2);
+});
