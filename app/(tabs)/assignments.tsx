@@ -795,8 +795,8 @@ const Assignments = () => {
 
       assignments.forEach((assignment) => {
         const dueDate = new Date(assignment.dueDate);
-        // If due date is in the past and assignment is not completed, move to archive
-        if (dueDate < now && !assignment.isCompleted) {
+        // All past-due assignments belong in the archive, regardless of completion status.
+        if (dueDate < now) {
           archived.push(assignment);
         } else {
           current.push(assignment);
@@ -934,7 +934,7 @@ const Assignments = () => {
 
   //     current.forEach(assignment => {
   //       const dueDate = new Date(assignment.dueDate);
-  //       if (dueDate < now && !assignment.isCompleted) {
+  //       if (dueDate < now) {
   //         toArchive.push(assignment);
   //       } else {
   //         toKeep.push(assignment);
@@ -1022,7 +1022,7 @@ const Assignments = () => {
               }
 
               return (
-                <View key={`${group.date}-${index}`} style={{ marginBottom: 8 }}>
+                <View key={`${group.date}-${index}`}>
                   {disableAnimations ? (
                     <View>
                       <DaySection

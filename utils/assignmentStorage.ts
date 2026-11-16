@@ -206,8 +206,12 @@ export const groupAssignmentsByDate = (
         new Intl.DateTimeFormat(languageLocales[language], options).format(value));
     if (isToday(date)) title = t('assignments').days.today;
     else if (isTomorrow(date)) title = t('assignments').days.tomorrow;
-    else title = dateFormatter(date, { weekday: 'long', month: 'short', day: 'numeric' });
-    const formattedDate = dateFormatter(date, { year: 'numeric', month: 'long', day: 'numeric' });
+    else title = dateFormatter(date, { weekday: 'long' });
+    const formattedDate = dateFormatter(date, {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
 
     groups.push({
       title,

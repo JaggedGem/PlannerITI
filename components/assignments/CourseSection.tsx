@@ -6,6 +6,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/Colors';
+import { useAssignmentColors } from '@/hooks/useAssignmentColors';
 import { Translate, useTranslation } from '@/hooks/useTranslation';
 
 import { Assignment } from '../../utils/assignmentStorage';
@@ -20,26 +21,6 @@ interface CourseSectionProps {
   showDueDate?: boolean;
   assignmentToHighlight?: string | null;
 }
-
-// Function to get a color for a course code
-const getCourseColor = (courseCode: string, isOrphaned: boolean): string => {
-  if (isOrphaned) {
-    return Colors.dark.gray;
-  }
-
-  // Simple hash function to generate a consistent color for each course code
-  let hash = 0;
-  for (let i = 0; i < courseCode.length; i++) {
-    hash = courseCode.charCodeAt(i) + ((hash << 5) - hash);
-  }
-
-  // Generate HSL color with good saturation and lightness for dark theme
-  const h = Math.abs(hash) % 360;
-  const s = 65 + (Math.abs(hash) % 15); // 65-80% saturation
-  const l = 45 + (Math.abs(hash) % 10); // 45-55% lightness
-
-  return `hsl(${h}, ${s}%, ${l}%)`;
-};
 
 // Helper to format due date label
 const formatDueDate = (
@@ -77,6 +58,7 @@ export default function CourseSection({
   assignmentToHighlight = null,
 }: CourseSectionProps) {
   const { t, formatDate } = useTranslation();
+  const getAssignmentColors = useAssignmentColors();
 
   // Determine if the entire course is orphaned (all assignments are orphaned)
   const isCourseOrphaned = useMemo(() => {
@@ -87,10 +69,9 @@ export default function CourseSection({
     return assignments.every((assignment) => assignment.isOrphaned);
   }, [assignments]);
 
-  // Calculate the color based on course code and orphaned status
-  const courseColor = useMemo(
-    () => getCourseColor(courseCode, isCourseOrphaned),
-    [courseCode, isCourseOrphaned],
+  const coursePresentation = useMemo(
+    () => getAssignmentColors(courseName || courseCode),
+    [courseCode, courseName, getAssignmentColors],
   );
 
   // Sort assignments by due date
@@ -117,16 +98,38 @@ export default function CourseSection({
     <Animated.View layout={Layout.springify().mass(0.5)}>
       <View style={[styles.container, isCourseOrphaned && styles.orphanedContainer]}>
         <View style={styles.header}>
-          <View style={[styles.courseAccent, { backgroundColor: courseColor }]} />
-          <View style={[styles.headerContent, isCourseOrphaned && styles.orphanedHeaderContent]}>
+          <View
+            style={[
+              styles.courseAccent,
+              {
+                backgroundColor: isCourseOrphaned
+                  ? Colors.dark.gray
+                  : coursePresentation.accent,
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.headerContent,
+              isCourseOrphaned && styles.orphanedHeaderContent,
+            ]}
+          >
             <View style={styles.courseInfo}>
-              <Text style={[styles.courseCode, isCourseOrphaned && styles.orphanedText]}>
+              <Text
+                style={[
+                  styles.courseCode,
+                  isCourseOrphaned && styles.orphanedText,
+                ]}
+              >
                 {courseCode}
                 {isCourseOrphaned && ` (${t('assignments').common.orphaned})`}
               </Text>
               {shouldShowCourseName && (
                 <Text
-                  style={[styles.courseName, isCourseOrphaned && styles.orphanedText]}
+                  style={[
+                    styles.courseName,
+                    isCourseOrphaned && styles.orphanedText,
+                  ]}
                   numberOfLines={1}
                 >
                   {courseName}
@@ -139,7 +142,12 @@ export default function CourseSection({
               )}
             </View>
             <View style={styles.headerRight}>
-              <Text style={[styles.count, isCourseOrphaned && styles.orphanedText]}>
+              <Text
+                style={[
+                  styles.count,
+                  isCourseOrphaned && styles.orphanedText,
+                ]}
+              >
                 {assignments.length}
               </Text>
             </View>

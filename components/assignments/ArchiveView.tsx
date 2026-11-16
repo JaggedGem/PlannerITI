@@ -54,7 +54,12 @@ function ArchiveCard({
           accessibilityLabel={`${t('assignments').edit}: ${assignment.title}`}
         >
           <Text
-            style={[styles.title, assignment.isCompleted && styles.completedTitle]}
+            style={[
+              styles.title,
+              assignment.isCompleted
+                ? styles.completedTitle
+                : styles.incompletePastDueTitle,
+            ]}
             numberOfLines={2}
           >
             {assignment.title}
@@ -75,6 +80,18 @@ function ArchiveCard({
       <View style={styles.cardFooter}>
         <Ionicons name="calendar-outline" size={13} color={Colors.dark.neutral500} />
         <Text style={styles.date}>{formatFullDate(new Date(assignment.dueDate), false)}</Text>
+        {!assignment.isCompleted && (
+          <TouchableOpacity
+            style={styles.rescheduleButton}
+            onPress={() =>
+              router.push({ pathname: '/edit-assignment', params: { id: assignment.id } })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`${t('assignments').edit}: ${assignment.title}`}
+          >
+            <Ionicons name="calendar-outline" size={16} color={Colors.dark.primary} />
+          </TouchableOpacity>
+        )}
         <View style={styles.typePill}>
           <Text style={styles.typeText}>
             {
@@ -247,6 +264,7 @@ const styles = StyleSheet.create({
   },
   title: { color: Colors.dark.white, fontSize: 16, lineHeight: 22, fontWeight: '600' },
   completedTitle: { textDecorationLine: 'line-through', color: Colors.dark.neutral500 },
+  incompletePastDueTitle: { color: Colors.dark.lightPink },
   course: { color: Colors.dark.neutral500, fontSize: 13, lineHeight: 18, marginTop: 4 },
   deleteButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   cardFooter: {
@@ -259,6 +277,14 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   date: { flex: 1, color: Colors.dark.neutral500, fontSize: 12 },
+  rescheduleButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: Colors.dark.overlayPrimary10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   typePill: {
     backgroundColor: Colors.dark.overlayPrimary10,
     borderRadius: 8,

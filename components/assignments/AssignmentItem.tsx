@@ -20,9 +20,12 @@ import { Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from '
 import * as Haptics from 'expo-haptics';
 
 import { Colors } from '@/constants/Colors';
+import { useAssignmentColors } from '@/hooks/useAssignmentColors';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatRemainingTime } from '@/utils/localization';
 import { runWhenIdle } from '@/utils/runWhenIdle';
+import { assignmentDatePresentation } from '@/utils/assignmentDateColors';
+import { subjectPresentation } from '@/utils/subjectColors/colorSpace';
 
 import { Period } from '../../services/scheduleService';
 import {
@@ -200,6 +203,10 @@ export default function AssignmentItem({
   const [, setPeriod] = useState<Period | null>(null);
   const [remainingTime, setRemainingTime] = useState<string>('');
   const { currentLanguage, t, formatTimeFromDate } = useTranslation();
+  const getAssignmentColors = useAssignmentColors();
+  const coursePresentation = getAssignmentColors(
+    assignment.courseName || assignment.courseCode || 'uncategorized',
+  );
   const { showOptionsMenu } = useAssignmentOptions();
 
   // Add state for subtasks
@@ -503,6 +510,8 @@ export default function AssignmentItem({
   // Get assignment type icon and color
   const typeIcon = getAssignmentTypeIcon(assignment.assignmentType);
   const typeColor = getAssignmentTypeColor(assignment.assignmentType);
+  const typePresentation = subjectPresentation(typeColor);
+  const datePresentation = assignmentDatePresentation(assignment.dueDate);
 
   // Display style for orphaned assignments
   const isOrphaned = assignment.isOrphaned;
@@ -535,6 +544,7 @@ export default function AssignmentItem({
           style={[
             styles.container,
             containerStyle,
+            !isOrphaned && { borderLeftColor: coursePresentation.accent, borderLeftWidth: 3 },
             isOrphaned && styles.orphanedContainer,
             isOverdue && styles.overdueContainer,
             inOrphanedCourse && styles.inOrphanedCourseContainer,
@@ -567,14 +577,14 @@ export default function AssignmentItem({
                   style={[
                     styles.typeIndicator,
                     {
-                      backgroundColor: isOrphaned ? Colors.dark.gray : typeColor,
+                      backgroundColor: isOrphaned ? Colors.dark.gray : typePresentation.background,
                     },
                   ]}
                 >
                   <Ionicons
                     name={isOrphaned ? 'alert-circle' : typeIcon}
                     size={12}
-                    color={Colors.dark.white}
+                    color={isOrphaned ? Colors.dark.white : typePresentation.foreground}
                   />
                 </View>
                 <Text
@@ -688,6 +698,19 @@ export default function AssignmentItem({
                   )}
                 </Animated.View>
               ) : null}
+              {showDueDate && dueDateLabel && (
+                <View
+                  style={[
+                    styles.dueDateContainer,
+                    { backgroundColor: datePresentation.background },
+                  ]}
+                >
+                  <Ionicons name="calendar-outline" size={13} color={datePresentation.foreground} />
+                  <Text style={[styles.dueDateText, { color: datePresentation.foreground }]}>
+                    {dueDateLabel}
+                  </Text>
+                </View>
+              )}
             </View>
           </View>
 

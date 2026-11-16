@@ -17,8 +17,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { Colors } from '@/constants/Colors';
-import { Translate, useTranslation } from '@/hooks/useTranslation';
+import { useTranslation } from '@/hooks/useTranslation';
 import { runWhenIdle } from '@/utils/runWhenIdle';
+import { assignmentDatePresentation } from '@/utils/assignmentDateColors';
 
 import { Period } from '../../services/scheduleService';
 import { Assignment, getPeriodById } from '../../utils/assignmentStorage';
@@ -37,31 +38,6 @@ type DaySectionProps = {
 interface EnhancedAssignment extends Assignment {
   periodInfo?: Period;
 }
-
-// Get day color based on day name - moved outside component
-const getDayColor = (title: string, t: Translate): [string, string] => {
-  if (title.includes(t('assignments').days.today)) {
-    return Colors.dark.dayGradients.today as [string, string];
-  } else if (title.includes(t('assignments').days.tomorrow)) {
-    return Colors.dark.dayGradients.tomorrow as [string, string];
-  } else if (title.startsWith(t('assignments').days.monday)) {
-    return Colors.dark.dayGradients.monday as [string, string];
-  } else if (title.startsWith(t('assignments').days.tuesday)) {
-    return Colors.dark.dayGradients.tuesday as [string, string];
-  } else if (title.startsWith(t('assignments').days.wednesday)) {
-    return Colors.dark.dayGradients.wednesday as [string, string];
-  } else if (title.startsWith(t('assignments').days.thursday)) {
-    return Colors.dark.dayGradients.thursday as [string, string];
-  } else if (title.startsWith(t('assignments').days.friday)) {
-    return Colors.dark.dayGradients.friday as [string, string];
-  } else if (title.startsWith(t('assignments').days.saturday)) {
-    return Colors.dark.dayGradients.saturday as [string, string];
-  } else if (title.startsWith(t('assignments').days.sunday)) {
-    return Colors.dark.dayGradients.sunday as [string, string];
-  } else {
-    return Colors.dark.dayGradients.fallback as [string, string];
-  }
-};
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -181,7 +157,7 @@ export default function DaySection({
     };
   });
 
-  const colors = getDayColor(title, t);
+  const datePresentation = assignmentDatePresentation(assignments[0]?.dueDate || date);
 
   return (
     <Animated.View style={styles.container} layout={Layout.springify().mass(0.5)}>
@@ -193,20 +169,22 @@ export default function DaySection({
         ]}
       >
         <LinearGradient
-          colors={colors}
+          colors={datePresentation.gradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.headerGradient}
         >
           <View style={styles.headerContent}>
             <View>
-              <Text style={styles.title}>{title}</Text>
-              <Text style={styles.date}>{date}</Text>
+              <Text style={[styles.title, { color: datePresentation.foreground }]}>{title}</Text>
+              {date ? <Text style={styles.date}>{date}</Text> : null}
             </View>
             <View style={styles.countContainer}>
-              <Text style={styles.count}>{assignments.length}</Text>
+              <Text style={[styles.count, { color: datePresentation.foreground }]}>
+                {assignments.length}
+              </Text>
               <Animated.View style={[styles.chevron, chevronStyle]}>
-                <Ionicons name="chevron-down" size={18} color={Colors.dark.white} />
+                <Ionicons name="chevron-down" size={18} color={datePresentation.foreground} />
               </Animated.View>
             </View>
           </View>
@@ -269,10 +247,12 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   headerGradient: {
+    flex: 1,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
   },
   headerContent: {
+    flex: 1,
     padding: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
