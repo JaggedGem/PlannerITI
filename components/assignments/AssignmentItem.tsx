@@ -702,11 +702,11 @@ export default function AssignmentItem({
                 <View
                   style={[
                     styles.dueDateContainer,
-                    { backgroundColor: datePresentation.background },
+                    { borderColor: datePresentation.accent },
                   ]}
                 >
-                  <Ionicons name="calendar-outline" size={13} color={datePresentation.foreground} />
-                  <Text style={[styles.dueDateText, { color: datePresentation.foreground }]}>
+                  <Ionicons name="calendar-outline" size={13} color={datePresentation.accent} />
+                  <Text style={[styles.dueDateText, { color: datePresentation.accent }]}>
                     {dueDateLabel}
                   </Text>
                 </View>
@@ -1055,10 +1055,17 @@ const styles = StyleSheet.create({
   dueDateContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 2,
+    alignSelf: 'flex-start',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    marginTop: 4,
   },
   dueDateText: {
     fontSize: 12,
+    fontWeight: '600',
     color: Colors.dark.mutedText,
   },
   rightSection: {
