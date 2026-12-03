@@ -23,6 +23,7 @@ import {
   DeviceEventEmitter,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -44,10 +45,12 @@ import { useScrollVisibility } from '@/hooks/useScrollVisibility';
 import { useTranslation } from '@/hooks/useTranslation';
 import {
   Exam,
+  GRADES_PORTAL_URL,
   GRADES_REFRESH_END_EVENT,
   GRADES_REFRESH_START_EVENT,
   GradeSubject,
   GradesRefreshEndEvent,
+  GradesVerificationRequired,
   SemesterGrades,
   StudentGrades,
   StudentInfo,
@@ -2493,6 +2496,19 @@ export default function Grades() {
   const [isFetching, setIsFetching] = useState(false);
   const [responseHtml, setResponseHtml] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [challengedIdnp, setChallengedIdnp] = useState<string | null>(null);
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(
+      GRADES_REFRESH_END_EVENT,
+      (event: GradesRefreshEndEvent) => {
+        if (event.idnp === idnp) {
+          if (event.verificationRequired) setChallengedIdnp(idnp);
+          else if (event.updated) setChallengedIdnp(null);
+        }
+      },
+    );
+    return () => subscription.remove();
+  }, [idnp]);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   // Prevent multiple initial cache hydrations overwriting fresh data
   const initialLoadDoneRef = useRef(false);
@@ -2640,6 +2656,7 @@ export default function Grades() {
       (newIdnp: string | null) => {
         setIdnp(newIdnp);
         if (!newIdnp) {
+          setChallengedIdnp(null);
           setResponseHtml('');
           setLastUpdated(null);
           setErrorMessage(null);
@@ -2770,6 +2787,7 @@ export default function Grades() {
         }
 
         // If we got here, the fetch was successful
+        setChallengedIdnp(null);
         setResponseHtml(htmlResponse);
 
         // Save the IDNP since it was successful
@@ -2797,7 +2815,11 @@ export default function Grades() {
 
         // Show success notification
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      } catch {
+      } catch (error) {
+        if (error instanceof GradesVerificationRequired) {
+          setChallengedIdnp(studentIdnp);
+          return;
+        }
         // If this was a fresh login attempt, clear the IDNP
         if (!responseHtml) {
           await secureStorageService.clearIdnp();
@@ -2945,6 +2967,33 @@ export default function Grades() {
     return <LoadingScreen message={t('grades').semesters.connecting} />;
   }
 
+  const verificationNotice =
+    idnp && challengedIdnp === idnp ? (
+      <View style={{ padding: 16, gap: 10, backgroundColor: Colors.dark.backgroundTertiary }}>
+        <Text style={styles.retryButtonText}>{t('grades').verificationRequired}</Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.retryButton}
+          onPress={() =>
+            Linking.openURL(GRADES_PORTAL_URL).catch(() =>
+              Alert.alert(t('grades').openPortal, GRADES_PORTAL_URL),
+            )
+          }
+        >
+          <Text style={styles.retryButtonText}>{t('grades').openPortal}</Text>
+        </TouchableOpacity>
+        {!responseHtml && (
+          <TouchableOpacity accessibilityRole="button" onPress={() => fetchStudentData(idnp)}>
+            <Text style={styles.retryButtonText}>{t('common').retry}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    ) : null;
+
+  if (verificationNotice && !responseHtml) {
+    return <View style={styles.errorContainer}>{verificationNotice}</View>;
+  }
+
   // Show IDNP screen if no IDNP or there was an error with no cached data
   if (!idnp || (errorMessage && !responseHtml)) {
     return (
@@ -2959,6 +3008,7 @@ export default function Grades() {
   // If we have IDNP and response HTML, show the grades screen
   return (
     <>
+      {verificationNotice}
       {errorMessage && responseHtml && (
         <Animated.View
           entering={FadeInUp.springify().delay(100)}

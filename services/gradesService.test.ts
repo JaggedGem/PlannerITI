@@ -1,6 +1,6 @@
 import { translations } from '@/constants/Translations';
 
-import { parseStudentGradesData } from './gradesService';
+import { GradesVerificationRequired, loginWithIdnp, parseStudentGradesData } from './gradesService';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(),
@@ -27,4 +27,21 @@ it('uses empty subject collections for missing semester data rather than English
   const data = parseStudentGradesData('<html></html>', 'ro');
   expect(data.currentGrades).toHaveLength(2);
   expect(data.currentGrades.every((semester) => semester.subjects.length === 0)).toBe(true);
+});
+
+it.each([
+  [403, 'challenge', 'Verification required'],
+  [200, null, '<script>window._cf_chl_opt = {};</script>'],
+  [503, null, '<script src="/cdn-cgi/challenge-platform/script"></script>'],
+] as const)('recognizes a verification page with status %i', async (status, header, html) => {
+  const request = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(
+      new Response(html, { status, headers: header ? { 'cf-mitigated': header } : {} }),
+    );
+  try {
+    await expect(loginWithIdnp('1234567890123')).rejects.toBeInstanceOf(GradesVerificationRequired);
+  } finally {
+    request.mockRestore();
+  }
 });

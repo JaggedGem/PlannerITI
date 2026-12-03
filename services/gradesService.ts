@@ -13,6 +13,9 @@ import type { Language } from '@/services/scheduleService';
 import { secureStorageService } from './secureStorageService';
 
 const LOGIN_URL = 'https://api.ceiti.md/date/login';
+export const GRADES_PORTAL_URL = 'https://ceiti.md/date-elevi/';
+export class GradesVerificationRequired extends Error {}
+
 const REQUEST_TIMEOUT = 15000;
 export const PLACEHOLDER_IDNP = '0000000000000';
 const PLACEHOLDER_RESPONSE = '<planneriti-placeholder-grades />';
@@ -49,11 +52,19 @@ export const loginWithIdnp = async (idnp: string, signal?: AbortSignal): Promise
       signal: controller.signal,
     });
 
+    if (response.headers.get('cf-mitigated') === 'challenge') {
+      throw new GradesVerificationRequired();
+    }
+
+    const html = await response.text();
+    if (/\/cdn-cgi\/challenge-platform\/|window\._cf_chl_opt\s*=/.test(html)) {
+      throw new GradesVerificationRequired();
+    }
     if (!response.ok) {
       throw new Error(`Login failed with status: ${response.status}`);
     }
 
-    return await response.text();
+    return html;
   } finally {
     clearTimeout(timeoutId);
     if (signal) {
@@ -1008,6 +1019,7 @@ export interface GradesRefreshEndEvent {
   idnp: string;
   updated: boolean;
   duration: number;
+  verificationRequired?: boolean;
   aborted?: boolean;
   error?: boolean;
 }
@@ -1150,6 +1162,7 @@ export const gradesDataService = {
               idnp,
               updated: false,
               error: true,
+              verificationRequired: err instanceof GradesVerificationRequired,
               duration: Date.now() - startTime,
             } satisfies GradesRefreshEndEvent);
           }
