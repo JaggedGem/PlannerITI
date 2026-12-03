@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { randomUUID } from 'expo-crypto';
 
@@ -97,7 +97,9 @@ export function GradesVerification({
             uri: GRADES_LOGIN_URL,
             method: 'POST',
             body: 'idnp=' + encodeURIComponent(idnp),
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            ...(Platform.OS === 'ios' && {
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            }),
           }}
           style={{ backgroundColor: Colors.dark.backgroundSecondary }}
           onError={onClose}

@@ -1791,6 +1791,7 @@ const GradesScreen = ({
   studentGrades,
   lastUpdated,
   onRefresh,
+  foregroundPending,
   newHighlights,
   onAcknowledgeHighlight,
 }: {
@@ -1798,6 +1799,7 @@ const GradesScreen = ({
   studentGrades: StudentGrades | null;
   lastUpdated: number | null;
   onRefresh: () => Promise<void>;
+  foregroundPending: boolean;
   newHighlights: NewGradeHighlightsMap;
   onAcknowledgeHighlight: (semesterNumber: number, subjectName: string) => void;
 }) => {
@@ -1809,13 +1811,17 @@ const GradesScreen = ({
   );
   const [backgroundJustUpdated, setBackgroundJustUpdated] = useState(false);
 
+  const [manualRefresh, setManualRefresh] = useState(false);
+  const refreshing = manualRefresh || foregroundPending;
+  const showRefreshDots = refreshing || isBackgroundRefreshing;
+
   // Animated dot opacities
   const dot1 = useSharedValue(0.25);
   const dot2 = useSharedValue(0.25);
   const dot3 = useSharedValue(0.25);
 
   useEffect(() => {
-    if (isBackgroundRefreshing) {
+    if (showRefreshDots) {
       dot1.value = withRepeat(
         withSequence(withTiming(1, { duration: 600 }), withTiming(0.25, { duration: 600 })),
         -1,
@@ -1840,7 +1846,7 @@ const GradesScreen = ({
       dot2.value = 0.25;
       dot3.value = 0.25;
     }
-  }, [isBackgroundRefreshing, dot1, dot2, dot3]);
+  }, [showRefreshDots, dot1, dot2, dot3]);
 
   const dotStyle1 = useAnimatedStyle(() => ({ opacity: dot1.value }));
   const dotStyle2 = useAnimatedStyle(() => ({ opacity: dot2.value }));
@@ -1868,7 +1874,6 @@ const GradesScreen = ({
   const currentSemesterNumber = useMemo(() => getCurrentSemester(), []);
 
   // UI state
-  const [refreshing, setRefreshing] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grades');
   const { reset: resetSwitcherVisibility } = scrollVisibility;
   useEffect(() => resetSwitcherVisibility(), [viewMode, resetSwitcherVisibility]);
@@ -2027,20 +2032,13 @@ const GradesScreen = ({
 
   const handleRefresh = useCallback(async () => {
     if (refreshing) return;
-    setRefreshing(true);
-    setIsBackgroundRefreshing(true);
+    setManualRefresh(true);
     try {
       await Promise.all([onRefresh(), loadCachedOfficialSchedule()]);
     } finally {
-      setRefreshing(false);
-      // Actual end of background refresh will be when new cache event fires; set a safety timeout
-      setTimeout(() => {
-        if (isBackgroundRefreshing) {
-          setIsBackgroundRefreshing(false);
-        }
-      }, 8000);
+      setManualRefresh(false);
     }
-  }, [onRefresh, refreshing, isBackgroundRefreshing, loadCachedOfficialSchedule]);
+  }, [onRefresh, refreshing, loadCachedOfficialSchedule]);
 
   // Get current semester data
   const currentSemesterData = useMemo(() => {
@@ -2463,7 +2461,7 @@ const GradesScreen = ({
         </View>
       )}
       {/* Anonymous background refresh indicator (pulsing dots) */}
-      {(isBackgroundRefreshing || backgroundJustUpdated) && (
+      {(showRefreshDots || backgroundJustUpdated) && (
         <View style={styles.backgroundIndicatorWrapper} pointerEvents="none">
           <View
             style={[
@@ -2471,7 +2469,7 @@ const GradesScreen = ({
               backgroundJustUpdated && styles.backgroundIndicatorUpdated,
             ]}
           >
-            {!backgroundJustUpdated ? (
+            {showRefreshDots ? (
               <View style={styles.dotsContainer}>
                 <Animated.View style={[styles.dot, dotStyle1]} />
                 <Animated.View style={[styles.dot, dotStyle2]} />
@@ -2498,6 +2496,7 @@ export default function Grades() {
   const [isFetching, setIsFetching] = useState(false);
   const [responseHtml, setResponseHtml] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { insets } = useResponsiveLayout();
   const isFocused = usePathname() === '/grades';
   const [browserIdnp, setBrowserIdnp] = useState<string | null>(null);
   const [challengedIdnp, setChallengedIdnp] = useState<string | null>(null);
@@ -2986,8 +2985,13 @@ export default function Grades() {
     ) : null;
 
   const verificationNotice =
-    !verification && idnp && challengedIdnp === idnp ? (
-      <View style={{ padding: 16, gap: 10, backgroundColor: Colors.dark.backgroundTertiary }}>
+    !isFetching && !verification && idnp && challengedIdnp === idnp ? (
+      <View
+        style={[
+          styles.verificationBanner,
+          { top: insets.top + 8, left: insets.left + 12, right: insets.right + 12 },
+        ]}
+      >
         <Text style={styles.retryButtonText}>{t('grades').verificationRequired}</Text>
         <TouchableOpacity
           accessibilityRole="button"
@@ -3035,7 +3039,6 @@ export default function Grades() {
   // If we have IDNP and response HTML, show the grades screen
   return (
     <>
-      {verificationNotice}
       {errorMessage && responseHtml && (
         <Animated.View
           entering={FadeInUp.springify().delay(100)}
@@ -3046,6 +3049,7 @@ export default function Grades() {
         </Animated.View>
       )}
       <GradesScreen
+        foregroundPending={isFetching || Boolean(verification)}
         idnp={idnp!}
         studentGrades={effectiveGrades}
         lastUpdated={lastUpdated}
@@ -3068,6 +3072,7 @@ export default function Grades() {
           }
         }}
       />
+      {verificationNotice}
       {verification}
     </>
   );
@@ -3924,6 +3929,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginLeft: 8,
     flex: 1,
+  },
+  verificationBanner: {
+    position: 'absolute',
+    zIndex: 8,
+    elevation: 5,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.dark.modalBorderColor,
+    backgroundColor: Colors.dark.backgroundTertiary,
+    padding: 16,
+    gap: 10,
   },
   refreshOverlay: {
     position: 'absolute',

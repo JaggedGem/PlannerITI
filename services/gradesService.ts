@@ -1099,10 +1099,6 @@ export const gradesDataService = {
   }> {
     const startTime = Date.now();
     const cached = await this.getCached(idnp);
-    if (GRADES_DEBUG_LOGS)
-      console.log('[grades] silentRefresh start', {
-        hasCached: !!cached,
-      });
     DeviceEventEmitter.emit(GRADES_REFRESH_START_EVENT, {
       idnp,
       cachedTimestamp: cached?.timestamp || null,
@@ -1157,12 +1153,14 @@ export const gradesDataService = {
               duration: Date.now() - startTime,
             } satisfies GradesRefreshEndEvent);
           } else {
-            if (GRADES_DEBUG_LOGS) console.log('[grades] silentRefresh error', err);
+            const verificationRequired = err instanceof GradesVerificationRequired;
+            if (GRADES_DEBUG_LOGS && !verificationRequired)
+              console.log('[grades] silentRefresh error', err);
             DeviceEventEmitter.emit(GRADES_REFRESH_END_EVENT, {
               idnp,
               updated: false,
-              error: true,
-              verificationRequired: err instanceof GradesVerificationRequired,
+              error: !verificationRequired,
+              verificationRequired,
               duration: Date.now() - startTime,
             } satisfies GradesRefreshEndEvent);
           }

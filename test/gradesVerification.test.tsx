@@ -8,6 +8,7 @@ import { GradesVerification } from '@/components/GradesVerification';
 jest.mock('@react-native-vector-icons/material-icons', () => ({ MaterialIcons: 'MaterialIcons' }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'session-' }));
 jest.mock('react-native', () => ({
+  Platform: { OS: 'android' },
   Pressable: 'Pressable',
   Text: 'Text',
   View: 'View',
@@ -33,6 +34,7 @@ it('submits the IDNP in the browser and accepts one report from its active CEITI
   ).toHaveLength(0);
   const { source, onMessage } = renderer.root.findByType(WebView).props;
   const url = 'https://api.ceiti.md/date/login';
+  expect(source).not.toHaveProperty('headers');
   expect(source).toMatchObject({ uri: url, method: 'POST', body: 'idnp=1234567890123' });
   const html =
     '<div id="situatia-curenta"><table><tr><th>Numele</th><td>Demo</td></tr></table></div>';
