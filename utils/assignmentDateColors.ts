@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, isToday, isTomorrow, isYesterday } from 'date-fns';
 
-import { subjectPresentation, SubjectPresentation } from './subjectColors/colorSpace';
+import { SubjectPresentation, subjectPresentation } from './subjectColors/colorSpace';
 
 export type AssignmentDateCategory =
   | 'today'

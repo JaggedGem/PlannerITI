@@ -56,9 +56,7 @@ function ArchiveCard({
           <Text
             style={[
               styles.title,
-              assignment.isCompleted
-                ? styles.completedTitle
-                : styles.incompletePastDueTitle,
+              assignment.isCompleted ? styles.completedTitle : styles.incompletePastDueTitle,
             ]}
             numberOfLines={2}
           >

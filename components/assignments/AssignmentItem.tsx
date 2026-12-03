@@ -22,9 +22,9 @@ import * as Haptics from 'expo-haptics';
 import { Colors } from '@/constants/Colors';
 import { useAssignmentColors } from '@/hooks/useAssignmentColors';
 import { useTranslation } from '@/hooks/useTranslation';
+import { assignmentDatePresentation } from '@/utils/assignmentDateColors';
 import { formatRemainingTime } from '@/utils/localization';
 import { runWhenIdle } from '@/utils/runWhenIdle';
-import { assignmentDatePresentation } from '@/utils/assignmentDateColors';
 import { subjectPresentation } from '@/utils/subjectColors/colorSpace';
 
 import { Period } from '../../services/scheduleService';
@@ -699,12 +699,7 @@ export default function AssignmentItem({
                 </Animated.View>
               ) : null}
               {showDueDate && dueDateLabel && (
-                <View
-                  style={[
-                    styles.dueDateContainer,
-                    { borderColor: datePresentation.accent },
-                  ]}
-                >
+                <View style={[styles.dueDateContainer, { borderColor: datePresentation.accent }]}>
                   <Ionicons name="calendar-outline" size={13} color={datePresentation.accent} />
                   <Text style={[styles.dueDateText, { color: datePresentation.accent }]}>
                     {dueDateLabel}

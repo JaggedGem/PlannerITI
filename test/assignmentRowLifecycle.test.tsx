@@ -49,6 +49,9 @@ jest.mock('@/hooks/useTranslation', () => ({
     formatTimeFromDate: () => '12:00 PM',
   }),
 }));
+jest.mock('@/hooks/useAssignmentColors', () => ({
+  useAssignmentColors: () => () => ({ accent: '#638bdf' }),
+}));
 jest.mock('@/utils/assignmentStorage', () => ({
   AssignmentType:
     jest.requireActual<typeof import('@/types/assignment')>('@/types/assignment').AssignmentType,

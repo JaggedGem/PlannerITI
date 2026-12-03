@@ -102,34 +102,19 @@ export default function CourseSection({
             style={[
               styles.courseAccent,
               {
-                backgroundColor: isCourseOrphaned
-                  ? Colors.dark.gray
-                  : coursePresentation.accent,
+                backgroundColor: isCourseOrphaned ? Colors.dark.gray : coursePresentation.accent,
               },
             ]}
           />
-          <View
-            style={[
-              styles.headerContent,
-              isCourseOrphaned && styles.orphanedHeaderContent,
-            ]}
-          >
+          <View style={[styles.headerContent, isCourseOrphaned && styles.orphanedHeaderContent]}>
             <View style={styles.courseInfo}>
-              <Text
-                style={[
-                  styles.courseCode,
-                  isCourseOrphaned && styles.orphanedText,
-                ]}
-              >
+              <Text style={[styles.courseCode, isCourseOrphaned && styles.orphanedText]}>
                 {courseCode}
                 {isCourseOrphaned && ` (${t('assignments').common.orphaned})`}
               </Text>
               {shouldShowCourseName && (
                 <Text
-                  style={[
-                    styles.courseName,
-                    isCourseOrphaned && styles.orphanedText,
-                  ]}
+                  style={[styles.courseName, isCourseOrphaned && styles.orphanedText]}
                   numberOfLines={1}
                 >
                   {courseName}
@@ -142,12 +127,7 @@ export default function CourseSection({
               )}
             </View>
             <View style={styles.headerRight}>
-              <Text
-                style={[
-                  styles.count,
-                  isCourseOrphaned && styles.orphanedText,
-                ]}
-              >
+              <Text style={[styles.count, isCourseOrphaned && styles.orphanedText]}>
                 {assignments.length}
               </Text>
             </View>

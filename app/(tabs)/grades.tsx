@@ -23,6 +23,7 @@ import {
   DeviceEventEmitter,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -32,8 +33,10 @@ import {
 } from 'react-native';
 
 import * as Haptics from 'expo-haptics';
+import { usePathname } from 'expo-router';
 
 import { BottomModalPortal } from '@/components/BottomModalPortal';
+import { GradesVerification } from '@/components/GradesVerification';
 import { AdaptiveColumns } from '@/components/ui/AdaptiveColumns';
 import { contentLayout } from '@/components/ui/ContentLayout';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -44,10 +47,12 @@ import { useScrollVisibility } from '@/hooks/useScrollVisibility';
 import { useTranslation } from '@/hooks/useTranslation';
 import {
   Exam,
+  GRADES_PORTAL_URL,
   GRADES_REFRESH_END_EVENT,
   GRADES_REFRESH_START_EVENT,
   GradeSubject,
   GradesRefreshEndEvent,
+  GradesVerificationRequired,
   SemesterGrades,
   StudentGrades,
   StudentInfo,
@@ -1786,6 +1791,8 @@ const GradesScreen = ({
   studentGrades,
   lastUpdated,
   onRefresh,
+  foregroundPending,
+  verificationNotice,
   newHighlights,
   onAcknowledgeHighlight,
 }: {
@@ -1793,6 +1800,8 @@ const GradesScreen = ({
   studentGrades: StudentGrades | null;
   lastUpdated: number | null;
   onRefresh: () => Promise<void>;
+  foregroundPending: boolean;
+  verificationNotice: React.ReactNode;
   newHighlights: NewGradeHighlightsMap;
   onAcknowledgeHighlight: (semesterNumber: number, subjectName: string) => void;
 }) => {
@@ -1804,13 +1813,17 @@ const GradesScreen = ({
   );
   const [backgroundJustUpdated, setBackgroundJustUpdated] = useState(false);
 
+  const [manualRefresh, setManualRefresh] = useState(false);
+  const refreshing = manualRefresh || foregroundPending;
+  const showRefreshDots = refreshing || isBackgroundRefreshing;
+
   // Animated dot opacities
   const dot1 = useSharedValue(0.25);
   const dot2 = useSharedValue(0.25);
   const dot3 = useSharedValue(0.25);
 
   useEffect(() => {
-    if (isBackgroundRefreshing) {
+    if (showRefreshDots) {
       dot1.value = withRepeat(
         withSequence(withTiming(1, { duration: 600 }), withTiming(0.25, { duration: 600 })),
         -1,
@@ -1835,7 +1848,7 @@ const GradesScreen = ({
       dot2.value = 0.25;
       dot3.value = 0.25;
     }
-  }, [isBackgroundRefreshing, dot1, dot2, dot3]);
+  }, [showRefreshDots, dot1, dot2, dot3]);
 
   const dotStyle1 = useAnimatedStyle(() => ({ opacity: dot1.value }));
   const dotStyle2 = useAnimatedStyle(() => ({ opacity: dot2.value }));
@@ -1863,7 +1876,6 @@ const GradesScreen = ({
   const currentSemesterNumber = useMemo(() => getCurrentSemester(), []);
 
   // UI state
-  const [refreshing, setRefreshing] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grades');
   const { reset: resetSwitcherVisibility } = scrollVisibility;
   useEffect(() => resetSwitcherVisibility(), [viewMode, resetSwitcherVisibility]);
@@ -2022,20 +2034,13 @@ const GradesScreen = ({
 
   const handleRefresh = useCallback(async () => {
     if (refreshing) return;
-    setRefreshing(true);
-    setIsBackgroundRefreshing(true);
+    setManualRefresh(true);
     try {
       await Promise.all([onRefresh(), loadCachedOfficialSchedule()]);
     } finally {
-      setRefreshing(false);
-      // Actual end of background refresh will be when new cache event fires; set a safety timeout
-      setTimeout(() => {
-        if (isBackgroundRefreshing) {
-          setIsBackgroundRefreshing(false);
-        }
-      }, 8000);
+      setManualRefresh(false);
     }
-  }, [onRefresh, refreshing, isBackgroundRefreshing, loadCachedOfficialSchedule]);
+  }, [onRefresh, refreshing, loadCachedOfficialSchedule]);
 
   // Get current semester data
   const currentSemesterData = useMemo(() => {
@@ -2163,6 +2168,7 @@ const GradesScreen = ({
       <View style={styles.errorContainer}>
         <Text style={styles.errorTitle}>{t('schedule').error}</Text>
         <Text style={styles.errorMessage}>{t('schedule').error}</Text>
+        {verificationNotice}
       </View>
     );
   }
@@ -2437,6 +2443,7 @@ const GradesScreen = ({
             notice={staleNotice}
           />
         )}
+        {verificationNotice}
       </View>
       {/* Grade Calculator Modal */}
       {currentSemesterData && (
@@ -2458,7 +2465,7 @@ const GradesScreen = ({
         </View>
       )}
       {/* Anonymous background refresh indicator (pulsing dots) */}
-      {(isBackgroundRefreshing || backgroundJustUpdated) && (
+      {(showRefreshDots || backgroundJustUpdated) && (
         <View style={styles.backgroundIndicatorWrapper} pointerEvents="none">
           <View
             style={[
@@ -2466,7 +2473,7 @@ const GradesScreen = ({
               backgroundJustUpdated && styles.backgroundIndicatorUpdated,
             ]}
           >
-            {!backgroundJustUpdated ? (
+            {showRefreshDots ? (
               <View style={styles.dotsContainer}>
                 <Animated.View style={[styles.dot, dotStyle1]} />
                 <Animated.View style={[styles.dot, dotStyle2]} />
@@ -2493,6 +2500,22 @@ export default function Grades() {
   const [isFetching, setIsFetching] = useState(false);
   const [responseHtml, setResponseHtml] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { insets } = useResponsiveLayout();
+  const isFocused = usePathname() === '/grades';
+  const [browserIdnp, setBrowserIdnp] = useState<string | null>(null);
+  const [challengedIdnp, setChallengedIdnp] = useState<string | null>(null);
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(
+      GRADES_REFRESH_END_EVENT,
+      (event: GradesRefreshEndEvent) => {
+        if (event.idnp === idnp) {
+          if (event.verificationRequired) setChallengedIdnp(idnp);
+          else if (event.updated) setChallengedIdnp(null);
+        }
+      },
+    );
+    return () => subscription.remove();
+  }, [idnp]);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   // Prevent multiple initial cache hydrations overwriting fresh data
   const initialLoadDoneRef = useRef(false);
@@ -2640,6 +2663,8 @@ export default function Grades() {
       (newIdnp: string | null) => {
         setIdnp(newIdnp);
         if (!newIdnp) {
+          setBrowserIdnp(null);
+          setChallengedIdnp(null);
           setResponseHtml('');
           setLastUpdated(null);
           setErrorMessage(null);
@@ -2753,7 +2778,7 @@ export default function Grades() {
   }, [responseHtml, refreshNonce, devInjected, idnp, persistHighlights, currentLanguage]);
 
   const fetchStudentData = useCallback(
-    async (studentIdnp: string) => {
+    async (studentIdnp: string, verifiedReport?: string) => {
       // Prevent duplicate requests using ref
       if (fetchingRef.current) return;
       fetchingRef.current = true;
@@ -2763,13 +2788,14 @@ export default function Grades() {
 
       try {
         // Fetch student info - this handles both login and info retrieval
-        const htmlResponse = await fetchStudentInfo(studentIdnp);
+        const htmlResponse = verifiedReport ?? (await fetchStudentInfo(studentIdnp));
 
         if (!htmlResponse || htmlResponse.trim() === '') {
           throw new Error('Empty response received');
         }
 
         // If we got here, the fetch was successful
+        setChallengedIdnp(null);
         setResponseHtml(htmlResponse);
 
         // Save the IDNP since it was successful
@@ -2797,7 +2823,12 @@ export default function Grades() {
 
         // Show success notification
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      } catch {
+      } catch (error) {
+        if (error instanceof GradesVerificationRequired) {
+          setChallengedIdnp(studentIdnp);
+          if (Platform.OS !== 'web') setBrowserIdnp(studentIdnp);
+          return;
+        }
         // If this was a fresh login attempt, clear the IDNP
         if (!responseHtml) {
           await secureStorageService.clearIdnp();
@@ -2945,6 +2976,63 @@ export default function Grades() {
     return <LoadingScreen message={t('grades').semesters.connecting} />;
   }
 
+  const verification =
+    isFocused && browserIdnp && browserIdnp === idnp ? (
+      <GradesVerification
+        idnp={browserIdnp}
+        onClose={() => setBrowserIdnp(null)}
+        onReport={(html) => {
+          setBrowserIdnp(null);
+          void fetchStudentData(browserIdnp, html);
+        }}
+      />
+    ) : null;
+
+  const verificationNotice =
+    !isFetching && !verification && idnp && challengedIdnp === idnp ? (
+      <View
+        style={[
+          styles.verificationBanner,
+          {
+            top: (responseHtml && effectiveGrades ? 0 : insets.top) + 8,
+            left: insets.left + 12,
+            right: insets.right + 12,
+          },
+        ]}
+      >
+        <Text style={styles.retryButtonText}>{t('grades').verificationRequired}</Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.retryButton}
+          onPress={() =>
+            Platform.OS !== 'web'
+              ? setBrowserIdnp(idnp)
+              : Linking.openURL(GRADES_PORTAL_URL).catch(() =>
+                  Alert.alert(t('grades').openPortal, GRADES_PORTAL_URL),
+                )
+          }
+        >
+          <Text style={styles.retryButtonText}>{t('grades').openPortal}</Text>
+        </TouchableOpacity>
+        {!responseHtml && (
+          <TouchableOpacity accessibilityRole="button" onPress={() => fetchStudentData(idnp)}>
+            <Text style={styles.retryButtonText}>{t('common').retry}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    ) : null;
+
+  if (verification && !responseHtml)
+    return (
+      <>
+        <LoadingScreen message={t('grades').semesters.connecting} />
+        {verification}
+      </>
+    );
+  if (verificationNotice && !responseHtml) {
+    return <View style={styles.errorContainer}>{verificationNotice}</View>;
+  }
+
   // Show IDNP screen if no IDNP or there was an error with no cached data
   if (!idnp || (errorMessage && !responseHtml)) {
     return (
@@ -2969,6 +3057,8 @@ export default function Grades() {
         </Animated.View>
       )}
       <GradesScreen
+        verificationNotice={verificationNotice}
+        foregroundPending={isFetching || Boolean(verification)}
         idnp={idnp!}
         studentGrades={effectiveGrades}
         lastUpdated={lastUpdated}
@@ -2987,10 +3077,11 @@ export default function Grades() {
             } catch (error) {
               console.error('Error checking IDNP sync setting on refresh:', error);
             } */
-            await fetchStudentData(idnp); // This sets state when fresh HTML arrives
+            if (!verification) await fetchStudentData(idnp);
           }
         }}
       />
+      {verification}
     </>
   );
 }
@@ -3846,6 +3937,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginLeft: 8,
     flex: 1,
+  },
+  verificationBanner: {
+    position: 'absolute',
+    zIndex: 21,
+    elevation: 5,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.dark.modalBorderColor,
+    backgroundColor: Colors.dark.backgroundTertiary,
+    padding: 16,
+    gap: 10,
   },
   refreshOverlay: {
     position: 'absolute',

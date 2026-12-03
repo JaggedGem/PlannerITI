@@ -408,9 +408,7 @@ interface TrpcScheduleResponse {
 }
 
 const trpcInput = (input: unknown, isUndefined = false): Record<string, unknown> =>
-  isUndefined
-    ? { json: null, meta: { values: ['undefined'], v: 1 } }
-    : { json: input };
+  isUndefined ? { json: null, meta: { values: ['undefined'], v: 1 } } : { json: input };
 
 const readTrpcJson = (payload: unknown): unknown => {
   const result = payload as TrpcProcedureResult;
@@ -423,10 +421,7 @@ const readTrpcJson = (payload: unknown): unknown => {
 
 const fetchTrpc = async (procedures: string[], inputs: unknown[]): Promise<unknown[]> => {
   const input = Object.fromEntries(
-    inputs.map((value, index) => [
-      String(index),
-      trpcInput(value, value === undefined),
-    ]),
+    inputs.map((value, index) => [String(index), trpcInput(value, value === undefined)]),
   );
   const query = `batch=1&input=${encodeURIComponent(JSON.stringify(input))}`;
   const response = await fetchCeitiWithRetry(`${TRPC_BASE_URL}/${procedures.join(',')}?${query}`);
@@ -455,7 +450,8 @@ const fetchActiveSchedule = async (): Promise<{
   const currentWeek = isRecord(publicSettings) ? publicSettings.currentWeek : null;
   if (isRecord(currentWeek)) {
     serverWeekOf = typeof currentWeek.weekOf === 'string' ? currentWeek.weekOf : null;
-    serverWeekIsEven = currentWeek.parity === 'even' ? true : currentWeek.parity === 'odd' ? false : null;
+    serverWeekIsEven =
+      currentWeek.parity === 'even' ? true : currentWeek.parity === 'odd' ? false : null;
   }
   return {
     importId: active.importId,
@@ -1667,9 +1663,11 @@ export const scheduleService = {
   async hasInternetConnection(): Promise<boolean> {
     try {
       if (Platform.OS !== 'web') {
-        const endpoints = [`${TRPC_BASE_URL}/schedule.active?batch=1&input=${encodeURIComponent(
-          JSON.stringify({ 0: { json: null, meta: { values: ['undefined'], v: 1 } } }),
-        )}`];
+        const endpoints = [
+          `${TRPC_BASE_URL}/schedule.active?batch=1&input=${encodeURIComponent(
+            JSON.stringify({ 0: { json: null, meta: { values: ['undefined'], v: 1 } } }),
+          )}`,
+        ];
 
         for (const endpoint of endpoints) {
           const controller = new AbortController();
