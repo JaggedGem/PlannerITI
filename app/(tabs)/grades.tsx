@@ -1792,6 +1792,7 @@ const GradesScreen = ({
   lastUpdated,
   onRefresh,
   foregroundPending,
+  verificationNotice,
   newHighlights,
   onAcknowledgeHighlight,
 }: {
@@ -1800,6 +1801,7 @@ const GradesScreen = ({
   lastUpdated: number | null;
   onRefresh: () => Promise<void>;
   foregroundPending: boolean;
+  verificationNotice: React.ReactNode;
   newHighlights: NewGradeHighlightsMap;
   onAcknowledgeHighlight: (semesterNumber: number, subjectName: string) => void;
 }) => {
@@ -2166,6 +2168,7 @@ const GradesScreen = ({
       <View style={styles.errorContainer}>
         <Text style={styles.errorTitle}>{t('schedule').error}</Text>
         <Text style={styles.errorMessage}>{t('schedule').error}</Text>
+        {verificationNotice}
       </View>
     );
   }
@@ -2440,6 +2443,7 @@ const GradesScreen = ({
             notice={staleNotice}
           />
         )}
+        {verificationNotice}
       </View>
       {/* Grade Calculator Modal */}
       {currentSemesterData && (
@@ -2989,7 +2993,11 @@ export default function Grades() {
       <View
         style={[
           styles.verificationBanner,
-          { top: insets.top + 8, left: insets.left + 12, right: insets.right + 12 },
+          {
+            top: (responseHtml && effectiveGrades ? 0 : insets.top) + 8,
+            left: insets.left + 12,
+            right: insets.right + 12,
+          },
         ]}
       >
         <Text style={styles.retryButtonText}>{t('grades').verificationRequired}</Text>
@@ -3049,6 +3057,7 @@ export default function Grades() {
         </Animated.View>
       )}
       <GradesScreen
+        verificationNotice={verificationNotice}
         foregroundPending={isFetching || Boolean(verification)}
         idnp={idnp!}
         studentGrades={effectiveGrades}
@@ -3072,7 +3081,6 @@ export default function Grades() {
           }
         }}
       />
-      {verificationNotice}
       {verification}
     </>
   );
@@ -3932,7 +3940,7 @@ const styles = StyleSheet.create({
   },
   verificationBanner: {
     position: 'absolute',
-    zIndex: 8,
+    zIndex: 21,
     elevation: 5,
     borderRadius: 16,
     borderWidth: 1,
