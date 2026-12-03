@@ -18,8 +18,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 import { Colors } from '@/constants/Colors';
 import { useTranslation } from '@/hooks/useTranslation';
-import { runWhenIdle } from '@/utils/runWhenIdle';
 import { assignmentDatePresentation } from '@/utils/assignmentDateColors';
+import { runWhenIdle } from '@/utils/runWhenIdle';
 
 import { Period } from '../../services/scheduleService';
 import { Assignment, getPeriodById } from '../../utils/assignmentStorage';

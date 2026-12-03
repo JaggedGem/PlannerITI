@@ -2,10 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 import { scheduleService } from '@/services/scheduleService';
 import { subjectColorService } from '@/services/subjectColorService';
-import {
-  subjectPresentation,
-  SubjectPresentation,
-} from '@/utils/subjectColors/colorSpace';
+import { SubjectPresentation, subjectPresentation } from '@/utils/subjectColors/colorSpace';
 import { subjectColorId } from '@/utils/subjectColors/semantics';
 
 export function useAssignmentColors() {
