@@ -33,8 +33,10 @@ import {
 } from 'react-native';
 
 import * as Haptics from 'expo-haptics';
+import { usePathname } from 'expo-router';
 
 import { BottomModalPortal } from '@/components/BottomModalPortal';
+import { GradesVerification } from '@/components/GradesVerification';
 import { AdaptiveColumns } from '@/components/ui/AdaptiveColumns';
 import { contentLayout } from '@/components/ui/ContentLayout';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -2496,6 +2498,8 @@ export default function Grades() {
   const [isFetching, setIsFetching] = useState(false);
   const [responseHtml, setResponseHtml] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isFocused = usePathname() === '/grades';
+  const [browserIdnp, setBrowserIdnp] = useState<string | null>(null);
   const [challengedIdnp, setChallengedIdnp] = useState<string | null>(null);
   useEffect(() => {
     const subscription = DeviceEventEmitter.addListener(
@@ -2656,6 +2660,7 @@ export default function Grades() {
       (newIdnp: string | null) => {
         setIdnp(newIdnp);
         if (!newIdnp) {
+          setBrowserIdnp(null);
           setChallengedIdnp(null);
           setResponseHtml('');
           setLastUpdated(null);
@@ -2770,7 +2775,7 @@ export default function Grades() {
   }, [responseHtml, refreshNonce, devInjected, idnp, persistHighlights, currentLanguage]);
 
   const fetchStudentData = useCallback(
-    async (studentIdnp: string) => {
+    async (studentIdnp: string, verifiedReport?: string) => {
       // Prevent duplicate requests using ref
       if (fetchingRef.current) return;
       fetchingRef.current = true;
@@ -2780,7 +2785,7 @@ export default function Grades() {
 
       try {
         // Fetch student info - this handles both login and info retrieval
-        const htmlResponse = await fetchStudentInfo(studentIdnp);
+        const htmlResponse = verifiedReport ?? (await fetchStudentInfo(studentIdnp));
 
         if (!htmlResponse || htmlResponse.trim() === '') {
           throw new Error('Empty response received');
@@ -2818,6 +2823,7 @@ export default function Grades() {
       } catch (error) {
         if (error instanceof GradesVerificationRequired) {
           setChallengedIdnp(studentIdnp);
+          if (Platform.OS !== 'web') setBrowserIdnp(studentIdnp);
           return;
         }
         // If this was a fresh login attempt, clear the IDNP
@@ -2967,6 +2973,19 @@ export default function Grades() {
     return <LoadingScreen message={t('grades').semesters.connecting} />;
   }
 
+  if (isFocused && browserIdnp && browserIdnp === idnp) {
+    return (
+      <GradesVerification
+        idnp={browserIdnp}
+        onClose={() => setBrowserIdnp(null)}
+        onReport={(html) => {
+          setBrowserIdnp(null);
+          void fetchStudentData(browserIdnp, html);
+        }}
+      />
+    );
+  }
+
   const verificationNotice =
     idnp && challengedIdnp === idnp ? (
       <View style={{ padding: 16, gap: 10, backgroundColor: Colors.dark.backgroundTertiary }}>
@@ -2975,9 +2994,11 @@ export default function Grades() {
           accessibilityRole="button"
           style={styles.retryButton}
           onPress={() =>
-            Linking.openURL(GRADES_PORTAL_URL).catch(() =>
-              Alert.alert(t('grades').openPortal, GRADES_PORTAL_URL),
-            )
+            Platform.OS !== 'web'
+              ? setBrowserIdnp(idnp)
+              : Linking.openURL(GRADES_PORTAL_URL).catch(() =>
+                  Alert.alert(t('grades').openPortal, GRADES_PORTAL_URL),
+                )
           }
         >
           <Text style={styles.retryButtonText}>{t('grades').openPortal}</Text>

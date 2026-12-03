@@ -12,7 +12,7 @@ import type { Language } from '@/services/scheduleService';
 
 import { secureStorageService } from './secureStorageService';
 
-const LOGIN_URL = 'https://api.ceiti.md/date/login';
+export const GRADES_LOGIN_URL = 'https://api.ceiti.md/date/login';
 export const GRADES_PORTAL_URL = 'https://ceiti.md/date-elevi/';
 export class GradesVerificationRequired extends Error {}
 
@@ -43,7 +43,7 @@ export const loginWithIdnp = async (idnp: string, signal?: AbortSignal): Promise
   }
 
   try {
-    const response = await fetch(LOGIN_URL, {
+    const response = await fetch(GRADES_LOGIN_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',

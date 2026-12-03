@@ -1204,8 +1204,8 @@ export const translations: Record<'en' | 'ro' | 'ru', TranslationType> = {
       unexcused: 'Unexcused',
       networkError: 'Unable to retrieve data. Please check your IDNP and try again.',
       verificationRequired:
-        'CEITI requires browser verification. Open the student portal to view your latest grades.',
-      openPortal: 'Open CEITI portal',
+        'CEITI requires browser verification. Continue to verify and load your latest grades.',
+      openPortal: 'Continue with CEITI',
       networkErrorCache: 'Network error. Using cached data from',
       categories: {
         practice: 'Practice',
@@ -1966,8 +1966,8 @@ export const translations: Record<'en' | 'ro' | 'ru', TranslationType> = {
       unexcused: 'Nemotivate',
       networkError: 'Nu s-au putut recupera datele. Verificați IDNP-ul și încercați din nou.',
       verificationRequired:
-        'CEITI solicită verificarea în browser. Deschide portalul elevilor pentru a vedea notele actualizate.',
-      openPortal: 'Deschide portalul CEITI',
+        'CEITI solicită verificarea în browser. Continuă verificarea pentru a încărca notele actualizate.',
+      openPortal: 'Continuă cu CEITI',
       networkErrorCache: 'Eroare de rețea. Se folosesc date stocate din',
       categories: {
         practice: 'Practică',
@@ -2729,8 +2729,8 @@ export const translations: Record<'en' | 'ro' | 'ru', TranslationType> = {
       unexcused: 'Неуважительные',
       networkError: 'Не удалось получить данные. Проверьте IDNP и попробуйте снова.',
       verificationRequired:
-        'CEITI требует проверку в браузере. Откройте портал учащихся, чтобы посмотреть актуальные оценки.',
-      openPortal: 'Открыть портал CEITI',
+        'CEITI требует проверку в браузере. Пройдите проверку, чтобы загрузить актуальные оценки.',
+      openPortal: 'Продолжить в CEITI',
       networkErrorCache: 'Ошибка сети. Используются кэшированные данные от',
       categories: {
         practice: 'Практика',
