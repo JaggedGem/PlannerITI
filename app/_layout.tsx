@@ -34,7 +34,7 @@ export {
 
 export const unstable_settings = {
   // Ensure that reloading on /modal/... URLs loads the tab navigator
-  initialRouteName: '(tabs)',
+  anchor: '(tabs)',
 };
 
 // Constants

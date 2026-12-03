@@ -5,8 +5,8 @@
 
 **A comprehensive student planner for CEITI students**
 
-[![React Native](https://img.shields.io/badge/React%20Native-0.86.3-blue.svg)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo-57.0.24-000020.svg)](https://expo.dev/)
+[![React Native](https://img.shields.io/badge/React%20Native-0.88.1-blue.svg)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo-58.1.1-000020.svg)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-blue.svg)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -268,7 +268,7 @@ The app uses `app.config.js` for configuration. Key settings:
 
 - **App Name**: PlannerITI
 - **Slug**: planneriti
-- **Version**: 1.6.1
+- **Version**: 1.7.0
 - **Orientation**: Portrait and landscape, with adaptive phone and tablet layouts ([layout notes](docs/responsive-layout.md))
 - **Splash Screen**: Custom splash with icon
 - **Theme**: Automatic light/dark
@@ -293,8 +293,8 @@ Build profiles are defined in `eas.json`:
 
 ### Core
 
-- **React Native** 0.86.3 - Mobile framework
-- **Expo** ~57.0.24 - Development platform
+- **React Native** 0.88.1 - Mobile framework
+- **Expo** 58.1.1 - Development platform
 - **TypeScript** 6.0.3 - Type safety
 - **React** 19.2.3 - UI library
 

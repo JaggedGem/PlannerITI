@@ -63,7 +63,7 @@ Open **Settings → Environments** and create **`development`** and **`productio
 | -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Secret   | `EXPO_TOKEN`      | The Expo access token from step 3.                                                                                                                                  |
 | Secret   | `API_KEY`         | The API key used by the app for that environment. Required: CI fails early if absent.                                                                               |
-| Variable | `RELEASE_VERSION` | Optional displayed version, for example `1.6.1`. If omitted, EAS-readable configuration or the app's `1.6.1` fallback applies. It does not change the native build. |
+| Variable | `RELEASE_VERSION` | Optional displayed version, for example `1.7.0`. If omitted, EAS-readable configuration or the app's `1.7.0` fallback applies. It does not change the native build. |
 
 You can use a repository secret for `EXPO_TOKEN` if both environments use the same Expo identity. A same-named environment secret takes precedence. Keep `API_KEY` environment-specific if development and production use different keys. Organization secrets must explicitly grant this repository access.
 
@@ -74,8 +74,8 @@ gh secret set EXPO_TOKEN --env development
 gh secret set EXPO_TOKEN --env production
 gh secret set API_KEY --env development
 gh secret set API_KEY --env production
-gh variable set RELEASE_VERSION --env development --body '1.6.1'
-gh variable set RELEASE_VERSION --env production --body '1.6.1'
+gh variable set RELEASE_VERSION --env development --body '1.7.0'
+gh variable set RELEASE_VERSION --env production --body '1.7.0'
 ```
 
 Where your GitHub plan supports it, configure production environment reviewers and permitted branches. Permit the feature branch if you want to test it. Only dispatch trusted code: the selected revision executes with the build credentials. Secrets are scoped to the validation/build steps; the quality job and dependency-install step receive no Expo/API secrets.
@@ -91,7 +91,7 @@ The GitHub checkout has **none of your ignored local `.env` files**. Do not comm
 | `APP_VARIANT`           | `development`                | `production`             |
 | `ANDROID_PACKAGE`       | `site.jagged.planneriti.dev` | `site.jagged.planneriti` |
 | `IOS_BUNDLE_IDENTIFIER` | `site.jagged.planneriti.dev` | `site.jagged.planneriti` |
-| `RUNTIME_VERSION`       | `1.6.1-dev.1`                | `1.6.1`                  |
+| `RUNTIME_VERSION`       | `1.7.0-dev.1`                | `1.7.0`                  |
 
 To change a native runtime, edit the selected profile's committed `RUNTIME_VERSION`. Editing only a local `.env` will not change the profile value. In Expo's environment settings, also add `RUNTIME_VERSION` with **Plain text** visibility to each matching EAS environment (`development`, `preview` for beta, and `production`), using the same value as its build profile. This supplies the runtime for OTA publishing: `eas update` selects an environment but does not read the build profile's `env` block. Keep `RELEASE_VERSION` aligned in the EAS environment when you want the same displayed version in OTA updates.
 
