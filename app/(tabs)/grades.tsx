@@ -2973,8 +2973,8 @@ export default function Grades() {
     return <LoadingScreen message={t('grades').semesters.connecting} />;
   }
 
-  if (isFocused && browserIdnp && browserIdnp === idnp) {
-    return (
+  const verification =
+    isFocused && browserIdnp && browserIdnp === idnp ? (
       <GradesVerification
         idnp={browserIdnp}
         onClose={() => setBrowserIdnp(null)}
@@ -2983,11 +2983,10 @@ export default function Grades() {
           void fetchStudentData(browserIdnp, html);
         }}
       />
-    );
-  }
+    ) : null;
 
   const verificationNotice =
-    idnp && challengedIdnp === idnp ? (
+    !verification && idnp && challengedIdnp === idnp ? (
       <View style={{ padding: 16, gap: 10, backgroundColor: Colors.dark.backgroundTertiary }}>
         <Text style={styles.retryButtonText}>{t('grades').verificationRequired}</Text>
         <TouchableOpacity
@@ -3011,6 +3010,13 @@ export default function Grades() {
       </View>
     ) : null;
 
+  if (verification && !responseHtml)
+    return (
+      <>
+        <LoadingScreen message={t('grades').semesters.connecting} />
+        {verification}
+      </>
+    );
   if (verificationNotice && !responseHtml) {
     return <View style={styles.errorContainer}>{verificationNotice}</View>;
   }
@@ -3058,10 +3064,11 @@ export default function Grades() {
             } catch (error) {
               console.error('Error checking IDNP sync setting on refresh:', error);
             } */
-            await fetchStudentData(idnp); // This sets state when fresh HTML arrives
+            if (!verification) await fetchStudentData(idnp);
           }
         }}
       />
+      {verification}
     </>
   );
 }

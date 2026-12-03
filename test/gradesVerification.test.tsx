@@ -5,8 +5,14 @@ import React from 'react';
 
 import { GradesVerification } from '@/components/GradesVerification';
 
+jest.mock('@react-native-vector-icons/material-icons', () => ({ MaterialIcons: 'MaterialIcons' }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'session-' }));
-jest.mock('react-native', () => ({ Button: 'Button', Modal: 'Modal', View: 'View' }));
+jest.mock('react-native', () => ({
+  Pressable: 'Pressable',
+  Text: 'Text',
+  View: 'View',
+  StyleSheet: { create: (styles: unknown) => styles },
+}));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 jest.mock('react-native-webview', () => ({ WebView: 'WebView' }));
 jest.mock('@/hooks/useTranslation', () => ({ useTranslation: () => ({ t: () => ({}) }) }));
@@ -22,6 +28,9 @@ it('submits the IDNP in the browser and accepts one report from its active CEITI
       <GradesVerification idnp="1234567890123" onReport={onReport} onClose={() => {}} />,
     );
   });
+  expect(
+    renderer.root.findByType(WebView).parent?.findAllByProps({ accessibilityRole: 'button' }),
+  ).toHaveLength(0);
   const { source, onMessage } = renderer.root.findByType(WebView).props;
   const url = 'https://api.ceiti.md/date/login';
   expect(source).toMatchObject({ uri: url, method: 'POST', body: 'idnp=1234567890123' });
@@ -38,5 +47,24 @@ it('submits the IDNP in the browser and accepts one report from its active CEITI
   for (let i = 0; i < 2; i++) onMessage({ nativeEvent: { url, data: 'session-' + html } });
   expect(onReport).toHaveBeenCalledTimes(1);
   expect(onReport).toHaveBeenCalledWith(html);
+  await act(async () => renderer.unmount());
+});
+
+it('reveals controls only after the current CEITI session reports a challenge', async () => {
+  let renderer!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    renderer = TestRenderer.create(
+      <GradesVerification idnp="1234567890123" onReport={jest.fn()} onClose={jest.fn()} />,
+    );
+  });
+  const page = renderer.root.findByType(WebView);
+  expect(renderer.root.findAllByProps({ accessibilityRole: 'button' })).toHaveLength(0);
+  await act(async () =>
+    page.props.onMessage({
+      nativeEvent: { url: 'https://api.ceiti.md/date/login', data: 'session-:challenge' },
+    }),
+  );
+  expect(renderer.root.findAllByProps({ accessibilityRole: 'button' })).toHaveLength(2);
+  expect(renderer.root.findByType(WebView)).toBe(page);
   await act(async () => renderer.unmount());
 });
