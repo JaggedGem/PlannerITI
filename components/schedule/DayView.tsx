@@ -1879,19 +1879,9 @@ export default function DayView() {
 
                       <View style={styles.classContent}>
                         <View style={styles.classHeaderRow}>
-                          <Text
-                            style={styles.className}
-                            numberOfLines={availableWidth >= 600 ? 2 : 1}
-                          >
-                            {item.className}
-                          </Text>
+                          <Text style={styles.className}>{item.className}</Text>
 
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                            }}
-                          >
+                          <View style={styles.classStatusContainer}>
                             {/* Assignment count badge */}
                             {periodAssignmentCounts[item.period || ''] > 0 && (
                               <View style={styles.assignmentBadge}>
@@ -2170,6 +2160,7 @@ type Styles = {
   timeDot: ViewStyle;
   timeDotContainer: ViewStyle;
   classHeaderRow: ViewStyle;
+  classStatusContainer: ViewStyle;
   statusText: TextStyle;
   activeStatusText: TextStyle;
   loadingContainer: ViewStyle;
@@ -2409,9 +2400,12 @@ const styles = StyleSheet.create<Styles>({
   },
   classContent: {
     flex: 1,
+    minWidth: 0,
     padding: 16,
   },
   className: {
+    flex: 1,
+    minWidth: 0,
     color: Colors.dark.white,
     fontSize: 16,
     fontWeight: '600',
@@ -2553,11 +2547,20 @@ const styles = StyleSheet.create<Styles>({
   },
   classHeaderRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 8,
     marginBottom: 8,
   },
+  classStatusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    maxWidth: '50%',
+    gap: 4,
+  },
   statusText: {
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: 12,
     color: Colors.dark.neutral500,
     fontWeight: '600',
@@ -2815,7 +2818,7 @@ const styles = StyleSheet.create<Styles>({
     borderRadius: 12,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    marginLeft: 8,
+    flexShrink: 0,
     justifyContent: 'center',
     alignItems: 'center',
   },
