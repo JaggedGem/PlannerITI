@@ -1784,7 +1784,11 @@ export default function DayView() {
               if (!item) return null;
 
               const showTimeIndicator = isCurrentTimeInSchedule(item);
-              const hasAssignments = item.period ? periodAssignmentCounts[item.period] > 0 : false;
+              const statusLabel = showTimeIndicator
+                ? t('scheduleDetails').now
+                : getUpcomingPeriodLabel(item, index);
+              const assignmentCount = item.period ? (periodAssignmentCounts[item.period] ?? 0) : 0;
+              const hasAssignments = assignmentCount > 0;
               const isPeriodExpanded = item.period ? expandedPeriods[item.period] : false;
               const periodAssignmentsList = item.period ? periodAssignments[item.period] || [] : [];
               const thesisMatches = getThesisEventsForItem(item);
@@ -1878,42 +1882,28 @@ export default function DayView() {
                       </View>
 
                       <View style={styles.classContent}>
-                        <View style={styles.classHeaderRow}>
-                          <Text
-                            style={styles.className}
-                            numberOfLines={availableWidth >= 600 ? 2 : 1}
-                          >
-                            {item.className}
-                          </Text>
+                        <Text style={styles.className}>{item.className}</Text>
 
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                            }}
-                          >
-                            {/* Assignment count badge */}
-                            {periodAssignmentCounts[item.period || ''] > 0 && (
+                        {hasAssignments || statusLabel ? (
+                          <View style={styles.classStatusRow}>
+                            {hasAssignments && (
                               <View style={styles.assignmentBadge}>
-                                <Text style={styles.assignmentBadgeText}>
-                                  {periodAssignmentCounts[item.period || '']}
-                                </Text>
+                                <Text style={styles.assignmentBadgeText}>{assignmentCount}</Text>
                               </View>
                             )}
-
-                            {/* Status text */}
-                            <Text
-                              style={[
-                                styles.statusText,
-                                showTimeIndicator && styles.activeStatusText,
-                              ]}
-                            >
-                              {showTimeIndicator
-                                ? t('scheduleDetails').now
-                                : getUpcomingPeriodLabel(item, index)}
-                            </Text>
+                            {statusLabel ? (
+                              <Text
+                                style={[
+                                  styles.statusText,
+                                  showTimeIndicator && styles.activeStatusText,
+                                ]}
+                              >
+                                {statusLabel}
+                              </Text>
+                            ) : null}
                           </View>
-                        </View>
+                        ) : null}
+
                         <View style={styles.detailsContainer}>
                           <View style={styles.teacherContainer}>
                             <Text style={styles.teacherName}>{item.teacherName}</Text>
@@ -1926,11 +1916,9 @@ export default function DayView() {
                                 </Text>
                               )}
                           </View>
-                          <View style={styles.roomContainer}>
-                            <Text style={styles.roomNumber}>
-                              {t('schedule').room} {item.roomNumber}
-                            </Text>
-                          </View>
+                          <Text style={styles.roomNumber}>
+                            {t('schedule').room} {item.roomNumber}
+                          </Text>
                         </View>
 
                         {thesisMatches.length > 0 && (
@@ -2150,7 +2138,6 @@ type Styles = {
   time: TextStyle;
   classContent: ViewStyle;
   className: TextStyle;
-  roomContainer: ViewStyle;
   roomNumber: TextStyle;
   weekInfo: ViewStyle;
   weekText: TextStyle;
@@ -2169,7 +2156,7 @@ type Styles = {
   timeWrapper: ViewStyle;
   timeDot: ViewStyle;
   timeDotContainer: ViewStyle;
-  classHeaderRow: ViewStyle;
+  classStatusRow: ViewStyle;
   statusText: TextStyle;
   activeStatusText: TextStyle;
   loadingContainer: ViewStyle;
@@ -2409,33 +2396,33 @@ const styles = StyleSheet.create<Styles>({
   },
   classContent: {
     flex: 1,
+    minWidth: 0,
     padding: 16,
   },
   className: {
     color: Colors.dark.white,
     fontSize: 16,
+    lineHeight: 22,
     fontWeight: '600',
     letterSpacing: 0.3,
   },
-  roomContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-  },
   roomNumber: {
+    maxWidth: '50%',
     color: Colors.dark.neutral500,
     fontSize: 14,
     fontWeight: '500',
+    textAlign: 'right',
   },
   detailsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 8,
+    alignItems: 'flex-end',
+    gap: 8,
+    marginTop: 'auto',
+    paddingTop: 6,
   },
   teacherContainer: {
     flex: 1,
-    marginRight: 8,
+    minWidth: 0,
   },
   teacherName: {
     color: Colors.dark.neutral500,
@@ -2551,14 +2538,18 @@ const styles = StyleSheet.create<Styles>({
     alignItems: 'center',
     padding: 8, // Add padding to make it more tappable
   },
-  classHeaderRow: {
+  classStatusRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    justifyContent: 'flex-end',
+    gap: 6,
+    marginTop: 6,
   },
   statusText: {
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: 12,
+    textAlign: 'right',
     color: Colors.dark.neutral500,
     fontWeight: '600',
   },
@@ -2815,7 +2806,7 @@ const styles = StyleSheet.create<Styles>({
     borderRadius: 12,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    marginLeft: 8,
+    flexShrink: 0,
     justifyContent: 'center',
     alignItems: 'center',
   },
