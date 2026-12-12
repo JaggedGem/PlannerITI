@@ -1,10 +1,26 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { DeviceEventEmitter } from 'react-native';
+
 import { translations } from '@/constants/Translations';
 
-import { GradesVerificationRequired, loginWithIdnp, parseStudentGradesData } from './gradesService';
+import {
+  GRADES_LOGIN_URL,
+  GRADES_REFRESH_END_EVENT,
+  GradesVerificationRequired,
+  gradesDataService,
+  loginWithIdnp,
+  parseStudentGradesData,
+} from './gradesService';
+
+jest.mock('./secureStorageService', () => ({
+  secureStorageService: { getIdnp: async () => '1234567890123' },
+}));
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(),
   setItem: jest.fn(),
+  removeItem: jest.fn(),
 }));
 
 it.each(['en', 'ro', 'ru'] as const)(
@@ -42,6 +58,74 @@ it.each([
   try {
     await expect(loginWithIdnp('1234567890123')).rejects.toBeInstanceOf(GradesVerificationRequired);
   } finally {
+    request.mockRestore();
+  }
+});
+
+const report =
+  '<div id="situatia-curenta"><table></table></div><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script>';
+const idnp = '1234567890123';
+
+it('returns the report directly even when Cloudflare injects a script', async () => {
+  const request = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(report));
+  try {
+    await expect(loginWithIdnp(idnp)).resolves.toBe(report);
+    expect(request).toHaveBeenCalledWith(
+      GRADES_LOGIN_URL,
+      expect.objectContaining({ method: 'POST', body: 'idnp=' + idnp }),
+    );
+  } finally {
+    request.mockRestore();
+  }
+});
+
+it.each([
+  [200, report, true, false],
+  [403, '<script>window._cf_chl_opt = {};</script>', false, true],
+  [503, 'Service unavailable', false, false],
+  [200, '<html>Maintenance</html>', false, false],
+] as const)(
+  'handles startup status %i before the Grades tab mounts',
+  async (status, html, updated, challenged) => {
+    const request = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(html, { status }));
+    jest.mocked(AsyncStorage.setItem).mockClear();
+    let subscription: ReturnType<typeof DeviceEventEmitter.addListener> | undefined;
+    const finished = new Promise((resolve) => {
+      subscription = DeviceEventEmitter.addListener(GRADES_REFRESH_END_EVENT, resolve);
+    });
+    try {
+      await gradesDataService.silentRefresh(idnp);
+      await expect(finished).resolves.toMatchObject({ idnp, updated });
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(gradesDataService.takePendingVerification('9999999999999')).toBe(false);
+      expect(gradesDataService.takePendingVerification(idnp)).toBe(challenged);
+      expect(gradesDataService.takePendingVerification(idnp)).toBe(false);
+      if (updated) expect(AsyncStorage.setItem).toHaveBeenCalledWith(expect.any(String), report);
+      else expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+    } finally {
+      subscription?.remove();
+      request.mockRestore();
+    }
+  },
+);
+
+it('keeps cached grades when a foreground retry cancels startup', async () => {
+  const request = jest.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+    gradesDataService.cancelRefresh(idnp);
+    return new Response(report);
+  });
+  let subscription: ReturnType<typeof DeviceEventEmitter.addListener> | undefined;
+  const finished = new Promise((resolve) => {
+    subscription = DeviceEventEmitter.addListener(GRADES_REFRESH_END_EVENT, resolve);
+  });
+  try {
+    await gradesDataService.silentRefresh(idnp);
+    await expect(finished).resolves.toMatchObject({ idnp, aborted: true, updated: false });
+    expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+  } finally {
+    subscription?.remove();
     request.mockRestore();
   }
 });

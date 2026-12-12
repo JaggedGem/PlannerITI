@@ -57,6 +57,14 @@ export const loginWithIdnp = async (idnp: string, signal?: AbortSignal): Promise
     }
 
     const html = await response.text();
+    // Cloudflare can inject a script into a successful grades page too.
+    if (
+      response.ok &&
+      /<div\b[^>]*\bid=["']situatia-curenta["']/i.test(html) &&
+      /<table\b/i.test(html)
+    ) {
+      return html;
+    }
     if (/\/cdn-cgi\/challenge-platform\/|window\._cf_chl_opt\s*=/.test(html)) {
       throw new GradesVerificationRequired();
     }
@@ -64,7 +72,8 @@ export const loginWithIdnp = async (idnp: string, signal?: AbortSignal): Promise
       throw new Error(`Login failed with status: ${response.status}`);
     }
 
-    return html;
+    // Never replace a cached report with an unrelated HTTP 200 page.
+    throw new Error('CEITI returned an unexpected grades page');
   } finally {
     clearTimeout(timeoutId);
     if (signal) {
@@ -1033,7 +1042,15 @@ const gradeListeners = new Set<GradesListener>();
 const inflightRefresh: Record<string, Promise<void>> = {};
 const inflightControllers: Record<string, AbortController> = {};
 
+// Startup can finish before the Grades tab subscribes to refresh events.
+let pendingVerification: string | null = null;
+
 export const gradesDataService = {
+  takePendingVerification(idnp: string) {
+    if (pendingVerification !== idnp) return false;
+    pendingVerification = null;
+    return true;
+  },
   subscribe(listener: GradesListener) {
     gradeListeners.add(listener);
     return () => gradeListeners.delete(listener);
@@ -1055,6 +1072,7 @@ export const gradesDataService = {
     return gradeListeners.size;
   },
   cancelRefresh(idnp?: string) {
+    if (!idnp || pendingVerification === idnp) pendingVerification = null;
     if (idnp) {
       inflightControllers[idnp]?.abort();
     } else {
@@ -1062,6 +1080,7 @@ export const gradesDataService = {
     }
   },
   async clearCache(idnp: string) {
+    this.cancelRefresh(idnp);
     await Promise.all([
       AsyncStorage.removeItem(GRADES_CACHE_KEY_PREFIX + idnp),
       AsyncStorage.removeItem(GRADES_CACHE_TIME_KEY_PREFIX + idnp),
@@ -1084,6 +1103,7 @@ export const gradesDataService = {
       if (GRADES_DEBUG_LOGS) console.log('[grades] store skipped - IDNP mismatch');
       return null;
     }
+    pendingVerification = null;
     const ts = Date.now();
     await Promise.all([
       AsyncStorage.setItem(GRADES_CACHE_KEY_PREFIX + idnp, html),
@@ -1116,10 +1136,13 @@ export const gradesDataService = {
           if (controller.signal.aborted || currentIdnp !== idnp) {
             if (GRADES_DEBUG_LOGS)
               console.log('[grades] refresh aborted or IDNP changed, skipping store');
-            await Promise.all([
-              AsyncStorage.removeItem(GRADES_CACHE_KEY_PREFIX + idnp),
-              AsyncStorage.removeItem(GRADES_CACHE_TIME_KEY_PREFIX + idnp),
-            ]);
+            // A foreground retry can cancel startup while the same account is still active.
+            if (currentIdnp !== idnp) {
+              await Promise.all([
+                AsyncStorage.removeItem(GRADES_CACHE_KEY_PREFIX + idnp),
+                AsyncStorage.removeItem(GRADES_CACHE_TIME_KEY_PREFIX + idnp),
+              ]);
+            }
             DeviceEventEmitter.emit(GRADES_REFRESH_END_EVENT, {
               idnp,
               updated: false,
@@ -1154,6 +1177,7 @@ export const gradesDataService = {
             } satisfies GradesRefreshEndEvent);
           } else {
             const verificationRequired = err instanceof GradesVerificationRequired;
+            if (verificationRequired) pendingVerification = idnp;
             if (GRADES_DEBUG_LOGS && !verificationRequired)
               console.log('[grades] silentRefresh error', err);
             DeviceEventEmitter.emit(GRADES_REFRESH_END_EVENT, {
