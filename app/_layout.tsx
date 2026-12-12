@@ -232,8 +232,8 @@ function RootLayoutNav() {
                 contentStyle: { backgroundColor: theme.backgroundApp },
               }}
             >
-              <Stack.Screen name="index" options={{ animation: 'none' }} />
-              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="index" options={{ animation: 'none', presentation: 'card' }} />
+              <Stack.Screen name="(tabs)" options={{ presentation: 'card' }} />
               <Stack.Screen name="auth" options={{ presentation: 'card' }} />
               <Stack.Screen name="signup" options={{ headerShown: false, presentation: 'card' }} />
               <Stack.Screen

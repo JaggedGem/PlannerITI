@@ -124,6 +124,7 @@ export default function TabLayout() {
       <View style={[styles.fullScreenBackground, { backgroundColor }]} />
 
       <Tabs
+        backBehavior="initialRoute"
         screenOptions={{
           tabBarActiveTintColor: theme.tabIconSelected,
           tabBarInactiveTintColor: theme.tabIconDefault,
