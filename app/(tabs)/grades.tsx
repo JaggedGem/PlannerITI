@@ -819,17 +819,18 @@ const SubjectCard = ({
   const { t } = useTranslation();
   const displayedAverage = subject.finalDisplayedAverage || subject.displayedAverage;
   const baseAverage = subject.baseDisplayedAverage || subject.displayedAverage;
-  const hasExamAdjustment = displayedAverage && baseAverage && displayedAverage !== baseAverage;
+  const hasExam = subject.appliedExamGrade !== undefined;
 
   // Determine if this subject received any fresh data
+  const canExpand = subject.grades.length > 0 || hasExam;
   const isRecentlyUpdated = (newGradeIndices && newGradeIndices.length > 0) || hasNewExam;
 
   return (
     <Animated.View layout={Layout.springify()} style={styles.subjectCard}>
       <TouchableOpacity
-        style={[styles.subjectHeader, subject.grades.length === 0 && styles.subjectHeaderEmpty]}
-        onPress={subject.grades.length > 0 ? onToggle : undefined}
-        activeOpacity={subject.grades.length > 0 ? 0.7 : 1}
+        style={[styles.subjectHeader, !canExpand && styles.subjectHeaderEmpty]}
+        onPress={canExpand ? onToggle : undefined}
+        activeOpacity={canExpand ? 0.7 : 1}
       >
         <View style={styles.subjectNameRow}>
           <Text style={styles.subjectName}>{subject.name}</Text>
@@ -847,7 +848,7 @@ const SubjectCard = ({
               {displayedAverage}
             </Text>
           )}
-          {subject.grades.length > 0 && (
+          {canExpand && (
             <MaterialIcons
               name={expanded ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
               size={24}
@@ -857,9 +858,9 @@ const SubjectCard = ({
         </View>
       </TouchableOpacity>
 
-      {expanded && subject.grades.length > 0 && (
+      {expanded && canExpand && (
         <Animated.View entering={FadeInUp.springify()} style={styles.gradesContainer}>
-          {hasExamAdjustment && (
+          {hasExam && (
             <View style={styles.averageSummaryRow}>
               <View style={styles.averagePillPrimary}>
                 <Text style={styles.averagePillLabel}>{t('grades').subjects.finalAverage}</Text>
@@ -869,13 +870,14 @@ const SubjectCard = ({
                 {subject.appliedExamType &&
                   typeof subject.appliedExamGrade === 'number' &&
                   !isNaN(subject.appliedExamGrade) && (
-                    <Text style={styles.averagePillMeta}>
+                    <Text style={[styles.averagePillMeta, hasNewExam && styles.newExamGrade]}>
                       {(() => {
                         const typeKey = subject.appliedExamType?.toLowerCase() || '';
                         const isTeza = typeKey.includes('teza') || typeKey.includes('thesis');
                         return isTeza ? t('grades').subjects.thesis : t('grades').subjects.exam;
                       })()}{' '}
                       • {subject.appliedExamGrade.toFixed(2)}
+                      {hasNewExam ? ' *' : ''}
                     </Text>
                   )}
               </View>
@@ -2127,22 +2129,17 @@ const GradesScreen = ({
   // Toggle subject expand/collapse
   const toggleSubject = useCallback(
     (subjectName: string, semesterNumber: number) => {
-      const key = `${semesterNumber}-${subjectName}`;
-      setExpandedSubjects((prev) => {
-        const nextExpanded = !prev[key];
-        if (nextExpanded) {
-          onAcknowledgeHighlight(semesterNumber, subjectName);
-        }
-        return {
-          ...prev,
-          [key]: nextExpanded,
-        };
-      });
+      const key = `${semesterNumber}::${subjectName}`;
+      // Keep the individual marks highlighted until the user closes the subject.
+      if (expandedSubjects[key] && newHighlights[key]) {
+        onAcknowledgeHighlight(semesterNumber, subjectName);
+      }
+      setExpandedSubjects((prev) => ({ ...prev, [key]: !prev[key] }));
 
       // Add haptic feedback when expanding/collapsing
       Haptics.selectionAsync();
     },
-    [onAcknowledgeHighlight],
+    [expandedSubjects, newHighlights, onAcknowledgeHighlight],
   );
 
   // Toggle semester dropdown
@@ -2399,7 +2396,7 @@ const GradesScreen = ({
                           <SubjectCard
                             key={`subject-${semester.semester}-${subject.name}-${subjectIndex}`}
                             subject={subject}
-                            expanded={!!expandedSubjects[`${semester.semester}-${subject.name}`]}
+                            expanded={!!expandedSubjects[subjectKey]}
                             onToggle={() => toggleSubject(subject.name, semester.semester)}
                             semesterNumber={semester.semester}
                             newGradeIndices={highlight?.gradeIndices}
@@ -3550,6 +3547,10 @@ const styles = StyleSheet.create({
     color: Colors.dark.white,
     fontSize: 14,
     fontWeight: '500',
+  },
+  newExamGrade: {
+    color: Colors.dark.lightYellow,
+    fontWeight: '700',
   },
   gradePip: {
     position: 'absolute',
