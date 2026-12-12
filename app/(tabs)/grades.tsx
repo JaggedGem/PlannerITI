@@ -2505,12 +2505,23 @@ export default function Grades() {
   const [browserIdnp, setBrowserIdnp] = useState<string | null>(null);
   const [challengedIdnp, setChallengedIdnp] = useState<string | null>(null);
   useEffect(() => {
+    if (!idnp) return;
+    const handleChallenge = () => {
+      if (!gradesDataService.takePendingVerification(idnp)) return;
+      setChallengedIdnp(idnp);
+      // The WebView only mounts when Grades is focused.
+      if (Platform.OS !== 'web') setBrowserIdnp(idnp);
+    };
+    handleChallenge();
     const subscription = DeviceEventEmitter.addListener(
       GRADES_REFRESH_END_EVENT,
       (event: GradesRefreshEndEvent) => {
         if (event.idnp === idnp) {
-          if (event.verificationRequired) setChallengedIdnp(idnp);
-          else if (event.updated) setChallengedIdnp(null);
+          if (event.verificationRequired) handleChallenge();
+          else if (event.updated) {
+            setChallengedIdnp(null);
+            setBrowserIdnp(null);
+          }
         }
       },
     );
@@ -2663,6 +2674,7 @@ export default function Grades() {
       (newIdnp: string | null) => {
         setIdnp(newIdnp);
         if (!newIdnp) {
+          gradesDataService.cancelRefresh();
           setBrowserIdnp(null);
           setChallengedIdnp(null);
           setResponseHtml('');
@@ -2781,6 +2793,7 @@ export default function Grades() {
     async (studentIdnp: string, verifiedReport?: string) => {
       // Prevent duplicate requests using ref
       if (fetchingRef.current) return;
+      gradesDataService.cancelRefresh(studentIdnp);
       fetchingRef.current = true;
 
       setIsFetching(true);
@@ -2956,17 +2969,21 @@ export default function Grades() {
   // Handle initial fetch of data if IDNP is already set but no cached data
   useEffect(() => {
     // When IDNP is set but no data is loaded yet, and we're not already fetching
-    if (idnp && !responseHtml && !fetchingRef.current && !errorMessage) {
+    if (idnp && !responseHtml && !fetchingRef.current && !errorMessage && challengedIdnp !== idnp) {
+      let cancelled = false;
       // Only auto-fetch if we don't have any cached data
       AsyncStorage.getItem(GRADES_DATA_KEY).then((cached) => {
-        if (!cached) {
+        if (!cached && !cancelled && !gradesDataService.isRefreshing(idnp)) {
           fetchStudentData(idnp);
         }
       });
+      return () => {
+        cancelled = true;
+      };
     }
     // Intentionally omitting fetchStudentData from dependencies to prevent re-fetch on responseHtml change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idnp, responseHtml, errorMessage]);
+  }, [idnp, responseHtml, errorMessage, challengedIdnp]);
 
   if (isLoading && !responseHtml) {
     return <LoadingScreen message={t('schedule').loading} />;
