@@ -126,6 +126,10 @@ jobs:
           GRADLE_OPTS: -Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false
           CMAKE_BUILD_PARALLEL_LEVEL: 2
         run: |
+          # Override Expo's 512 MiB metaspace cap in the temporary Gradle home.
+          mkdir -p "$GRADLE_USER_HOME"
+          echo 'org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=1536m' > "$GRADLE_USER_HOME/gradle.properties"
+
           # Leave RELEASE_VERSION unset when no GitHub value was configured.
           if [ -z "$RELEASE_VERSION" ]; then unset RELEASE_VERSION; fi
           eas build --local --platform android --profile "$BUILD_PROFILE" \
