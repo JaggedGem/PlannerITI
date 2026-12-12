@@ -60,6 +60,7 @@ import {
   gradesDataService,
   parseStudentGradesData,
 } from '@/services/gradesService';
+import { calculateAverage, calculateWeightedAverage } from '@/utils/gradeAverages';
 import {
   ExamScheduleEvent,
   SpecialScheduleResponse,
@@ -524,9 +525,9 @@ const buildExamToOfficialEventMap = (
 };
 
 const recalculateSubjectAverages = (subject: GradeSubject) => {
-  const numericGrades = subject.grades.map(parseNumericGrade).filter((g) => !isNaN(g));
+  const roundedBase = calculateAverage(subject.grades);
 
-  if (numericGrades.length === 0) {
+  if (roundedBase === undefined) {
     subject.baseAverage = undefined;
     subject.baseDisplayedAverage = '-';
     subject.finalAverage = undefined;
@@ -536,8 +537,6 @@ const recalculateSubjectAverages = (subject: GradeSubject) => {
     return;
   }
 
-  const baseAvg = numericGrades.reduce((sum, g) => sum + g, 0) / numericGrades.length;
-  const roundedBase = Math.floor(baseAvg * 100) / 100;
   subject.baseAverage = roundedBase;
   subject.baseDisplayedAverage = roundedBase.toFixed(2);
 
@@ -547,16 +546,15 @@ const recalculateSubjectAverages = (subject: GradeSubject) => {
 
   if (examGrade !== undefined && !isNaN(examGrade)) {
     if (typeKey.includes('teza') || typeKey.includes('thesis')) {
-      finalAvg = (roundedBase + examGrade) / 2;
+      finalAvg = calculateWeightedAverage(roundedBase, examGrade, 'teza');
     } else if (typeKey.includes('examen') || typeKey.includes('exam')) {
-      finalAvg = roundedBase * 0.6 + examGrade * 0.4;
+      finalAvg = calculateWeightedAverage(roundedBase, examGrade, 'examen');
     }
   }
 
-  const roundedFinal = Math.floor(finalAvg * 100) / 100;
-  subject.finalAverage = roundedFinal;
-  subject.finalDisplayedAverage = roundedFinal.toFixed(2);
-  subject.average = roundedFinal;
+  subject.finalAverage = finalAvg;
+  subject.finalDisplayedAverage = finalAvg.toFixed(2);
+  subject.average = finalAvg;
   subject.displayedAverage = subject.finalDisplayedAverage;
 };
 

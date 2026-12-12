@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DeviceEventEmitter } from 'react-native';
 
+import { calculateAverage, calculateWeightedAverage } from '@/utils/gradeAverages';
 import { translations } from '@/constants/Translations';
 import type { Language } from '@/services/scheduleService';
 
@@ -176,41 +177,6 @@ const parseGrade = (gradeStr: string): number => {
   }
 
   return NaN;
-};
-
-/**
- * Converts a grade string to an integer number of hundredths.
- * Values with more than 2 decimal places are truncated to preserve floor behavior.
- * @param gradeStr The grade string (e.g. "9.5", "9,5", "9")
- * @returns The grade as an integer number of hundredths, or NaN if invalid
- */
-const parseGradeToHundredths = (gradeStr: string): number => {
-  if (!gradeStr) return NaN;
-
-  const cleanedStr = gradeStr.trim().replace(',', '.');
-  const match = cleanedStr.match(/^([0-9]+)(?:\.([0-9]+))?$/);
-
-  if (!match) return NaN;
-
-  const wholePart = parseInt(match[1], 10);
-  const decimalPart = (match[2] || '').padEnd(2, '0').slice(0, 2);
-
-  return wholePart * 100 + parseInt(decimalPart, 10);
-};
-
-/**
- * Calculate the average of grades from an array of grade strings
- * @param grades Array of grade strings
- * @returns The average value or undefined if no valid grades
- */
-const calculateAverage = (grades: string[]): number | undefined => {
-  // Filter out non-numeric grades (like "a", "m" etc.)
-  const validGrades = grades.map((g) => parseGradeToHundredths(g)).filter((g) => !isNaN(g));
-
-  if (validGrades.length === 0) return undefined;
-
-  const sum = validGrades.reduce((acc, grade) => acc + grade, 0);
-  return Math.floor(sum / validGrades.length) / 100;
 };
 
 /**
@@ -948,35 +914,20 @@ const applyExamGradesToAverages = (
         const examGrade = parseGrade(matchingExam.grade);
 
         if (!isNaN(examGrade)) {
-          let newAverage: number;
-
-          // Apply different calculation based on exam type (supports diacritics/variants)
           const examTypeKey = normalizeText(matchingExam.type);
-          const isTeza = isTezaType(examTypeKey);
-          const isExamen = isExamenType(examTypeKey);
-
-          if (isTeza) {
-            // For "Teza": (average + examGrade) / 2
-            newAverage = (subject.baseAverage + examGrade) / 2;
-          } else if (isExamen) {
-            // For "Examen": average * 0.6 + examGrade * 0.4
-            newAverage = subject.baseAverage * 0.6 + examGrade * 0.4;
-          } else {
-            // For other types, don't modify the average
-            return;
-          }
-
-          // Round DOWN to 2 decimal places
-          const roundedAverage = Math.floor(newAverage * 100) / 100;
-          subject.finalAverage = roundedAverage;
-          subject.finalDisplayedAverage = roundedAverage.toFixed(2);
-          subject.average = roundedAverage;
-          subject.displayedAverage = subject.finalDisplayedAverage;
-          subject.appliedExamType = isTeza
+          const type = isTezaType(examTypeKey)
             ? 'teza'
-            : isExamen
+            : isExamenType(examTypeKey)
               ? 'examen'
-              : matchingExam.type.toLowerCase();
+              : undefined;
+          if (!type) return;
+
+          const finalAverage = calculateWeightedAverage(subject.baseAverage, examGrade, type);
+          subject.finalAverage = finalAverage;
+          subject.finalDisplayedAverage = finalAverage.toFixed(2);
+          subject.average = finalAverage;
+          subject.displayedAverage = subject.finalDisplayedAverage;
+          subject.appliedExamType = type;
           subject.appliedExamGrade = examGrade;
           subject.appliedExamName = matchingExam.name;
         }
