@@ -60,7 +60,6 @@ import {
   gradesDataService,
   parseStudentGradesData,
 } from '@/services/gradesService';
-import { calculateAverage, calculateWeightedAverage } from '@/utils/gradeAverages';
 import {
   ExamScheduleEvent,
   SpecialScheduleResponse,
@@ -69,6 +68,7 @@ import {
 } from '@/services/scheduleService';
 import { secureStorageService } from '@/services/secureStorageService';
 import { exportGradesPdf } from '@/utils/exportGrades';
+import { calculateAverage, calculateWeightedAverage } from '@/utils/gradeAverages';
 import { formatAssessmentType, formatMessage } from '@/utils/localization';
 import { runWhenIdle } from '@/utils/runWhenIdle';
 import {

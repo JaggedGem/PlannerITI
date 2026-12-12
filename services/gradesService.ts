@@ -7,9 +7,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DeviceEventEmitter } from 'react-native';
 
-import { calculateAverage, calculateWeightedAverage } from '@/utils/gradeAverages';
 import { translations } from '@/constants/Translations';
 import type { Language } from '@/services/scheduleService';
+import { calculateAverage, calculateWeightedAverage } from '@/utils/gradeAverages';
 
 import { secureStorageService } from './secureStorageService';
 
