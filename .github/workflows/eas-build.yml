@@ -91,11 +91,19 @@ jobs:
 
       # Local EAS builds ignore eas.json toolchain/image version settings.
       - name: Set up Android SDK, NDK and CMake
-        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
-        with:
-          cmdline-tools-version: '16111833' # Android command-line tools 23.0
-          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;27.1.12297006 cmake;3.22.1'
-          log-accepted-android-sdk-licenses: false
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o android-tools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
+          echo '0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8  android-tools.zip' | sha256sum -c -
+          unzip -q android-tools.zip -d android-tools
+          rm android-tools.zip
+          manager="$RUNNER_TEMP/android-tools/cmdline-tools/bin/sdkmanager"
+          # Supply enough answers for pending licenses without a SIGPIPE from yes.
+          printf 'y\n%.0s' {1..100} | "$manager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          "$manager" --sdk_root="$ANDROID_HOME" \
+            'platform-tools' 'platforms;android-37.1' 'build-tools;37.0.0' \
+            'ndk;28.2.13676358' 'cmake;3.22.1'
 
       # Install the official CLI without exporting a token to all subsequent steps.
       - name: Set up EAS CLI

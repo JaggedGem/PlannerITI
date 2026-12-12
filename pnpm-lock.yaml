@@ -11,6 +11,7 @@ overrides:
 
 patchedDependencies:
   '@gorhom/bottom-sheet@5.2.14': 92e31b0cdc332014262626377369afcdf152b7d0295c2eef5128de69c4323674
+  '@rnforge/react-native-in-app-updates@1.0.2': 42671806fc4bb1b0f304e994ced25a6fce3fea7b875cc619846fbe9fda71118e
 
 importers:
 
@@ -42,7 +43,7 @@ importers:
         version: 14.0.0(expo-font@59.0.0)(expo@59.0.0)(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       '@rnforge/react-native-in-app-updates':
         specifier: 1.0.2
-        version: 1.0.2(react-native-nitro-modules@0.37.2(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+        version: 1.0.2(patch_hash=42671806fc4bb1b0f304e994ced25a6fce3fea7b875cc619846fbe9fda71118e)(react-native-nitro-modules@0.37.2(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
@@ -6947,7 +6948,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@rnforge/react-native-in-app-updates@1.0.2(react-native-nitro-modules@0.37.2(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
+  '@rnforge/react-native-in-app-updates@1.0.2(patch_hash=42671806fc4bb1b0f304e994ced25a6fce3fea7b875cc619846fbe9fda71118e)(react-native-nitro-modules@0.37.2(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
     dependencies:
       react: 19.3.0
       react-native: 0.89.0(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0)

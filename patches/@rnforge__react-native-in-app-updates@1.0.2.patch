@@ -1,0 +1,13 @@
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/rnforge/inappupdates/IosAppStoreDetailsNative.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/rnforge/inappupdates/IosAppStoreDetailsNative.kt
+index 2154d37d93c6c527116851b3deeafab791c62d45..290d48beb8b54d61f7c6ae64a2345874f69effd3 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/rnforge/inappupdates/IosAppStoreDetailsNative.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/rnforge/inappupdates/IosAppStoreDetailsNative.kt
+@@ -71,7 +71,7 @@ data class IosAppStoreDetailsNative(
+   }
+ 
+   override fun hashCode(): Int {
+-    return arrayOf(
++    return arrayOf<Any?>(
+       version,
+       trackViewUrl,
+       trackName,

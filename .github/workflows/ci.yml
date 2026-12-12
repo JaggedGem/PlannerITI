@@ -52,6 +52,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check Expo dependency compatibility
+        run: pnpm exec expo install --check
+
       - name: Check formatting
         run: pnpm format:check
 

@@ -10,3 +10,4 @@ overrides:
 
 patchedDependencies:
   '@gorhom/bottom-sheet@5.2.14': patches/@gorhom__bottom-sheet@5.2.14.patch
+  '@rnforge/react-native-in-app-updates@1.0.2': patches/@rnforge__react-native-in-app-updates@1.0.2.patch
