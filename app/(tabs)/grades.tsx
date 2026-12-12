@@ -3423,7 +3423,6 @@ const styles = StyleSheet.create({
   // New styles for semester dropdown
   semesterDropdownContainer: {
     width: '100%',
-    maxWidth: 320,
     marginBottom: 16,
   },
   semesterDropdownButton: {
