@@ -5,8 +5,8 @@
 
 **A comprehensive student planner for CEITI students**
 
-[![React Native](https://img.shields.io/badge/React%20Native-0.88.1-blue.svg)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo-58.1.1-000020.svg)](https://expo.dev/)
+[![React Native](https://img.shields.io/badge/React%20Native-0.89.0-blue.svg)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo-59.0.0-000020.svg)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-blue.svg)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -268,7 +268,7 @@ The app uses `app.config.js` for configuration. Key settings:
 
 - **App Name**: PlannerITI
 - **Slug**: planneriti
-- **Version**: 1.7.0
+- **Version**: 1.8.0
 - **Orientation**: Portrait and landscape, with adaptive phone and tablet layouts ([layout notes](docs/responsive-layout.md))
 - **Splash Screen**: Custom splash with icon
 - **Theme**: Automatic light/dark
@@ -293,36 +293,36 @@ Build profiles are defined in `eas.json`:
 
 ### Core
 
-- **React Native** 0.88.1 - Mobile framework
-- **Expo** 58.1.1 - Development platform
+- **React Native** 0.89.0 - Mobile framework
+- **Expo** 59.0.0 - Development platform
 - **TypeScript** 6.0.3 - Type safety
-- **React** 19.2.3 - UI library
+- **React** 19.3.0 - UI library
 
 ### Navigation & Routing
 
-- **Expo Router** ~57.0.22 - File-based routing
+- **Expo Router** ~59.0.0 - File-based routing
 - **React Navigation** 7.x - Navigation library
 
 ### Data & Storage
 
 - **AsyncStorage** 2.2.0 - Local data persistence
-- **Expo SecureStore** ~57.0.4 - Secure credential storage
-- **Expo Updates** ~57.0.23 - OTA updates
+- **Expo SecureStore** ~59.0.0 - Secure credential storage
+- **Expo Updates** ~59.0.0 - OTA updates
 
 ### UI & Animation
 
-- **React Native Reanimated** 4.5.1 - Smooth animations
-- **React Native Gesture Handler** ~2.32.0 - Touch gestures
-- **Expo Blur** ~57.0.3 - Blur effects
-- **Expo Linear Gradient** ~57.0.2 - Gradient backgrounds
-- **Expo Haptics** ~57.0.3 - Haptic feedback
+- **React Native Reanimated** 4.8.0 - Smooth animations
+- **React Native Gesture Handler** ~3.5.1 - Touch gestures
+- **Expo Blur** ~59.0.0 - Blur effects
+- **Expo Linear Gradient** ~59.0.0 - Gradient backgrounds
+- **Expo Haptics** ~59.0.0 - Haptic feedback
 
 ### Utilities
 
 - **date-fns** 4.4.0 - Date manipulation
-- **Expo Crypto** ~57.0.3 - Digest utilities
-- **Expo Notifications** ~57.0.20 - Push notifications
-- **Expo Linking** ~57.0.10 - Deep linking
+- **Expo Crypto** ~59.0.0 - Digest utilities
+- **Expo Notifications** ~59.0.0 - Push notifications
+- **Expo Linking** ~59.0.0 - Deep linking
 
 ## 📡 API Integration
 

@@ -63,7 +63,7 @@ Open **Settings → Environments** and create **`development`** and **`productio
 | -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Secret   | `EXPO_TOKEN`      | The Expo access token from step 3.                                                                                                                                  |
 | Secret   | `API_KEY`         | The API key used by the app for that environment. Required: CI fails early if absent.                                                                               |
-| Variable | `RELEASE_VERSION` | Optional displayed version, for example `1.7.0`. If omitted, EAS-readable configuration or the app's `1.7.0` fallback applies. It does not change the native build. |
+| Variable | `RELEASE_VERSION` | Optional displayed version, for example `1.8.0`. If omitted, EAS-readable configuration or the app's `1.8.0` fallback applies. It does not change the native build. |
 
 You can use a repository secret for `EXPO_TOKEN` if both environments use the same Expo identity. A same-named environment secret takes precedence. Keep `API_KEY` environment-specific if development and production use different keys. Organization secrets must explicitly grant this repository access.
 
@@ -74,8 +74,8 @@ gh secret set EXPO_TOKEN --env development
 gh secret set EXPO_TOKEN --env production
 gh secret set API_KEY --env development
 gh secret set API_KEY --env production
-gh variable set RELEASE_VERSION --env development --body '1.7.0'
-gh variable set RELEASE_VERSION --env production --body '1.7.0'
+gh variable set RELEASE_VERSION --env development --body '1.8.0'
+gh variable set RELEASE_VERSION --env production --body '1.8.0'
 ```
 
 Where your GitHub plan supports it, configure production environment reviewers and permitted branches. Permit the feature branch if you want to test it. Only dispatch trusted code: the selected revision executes with the build credentials. Secrets are scoped to the validation/build steps; the quality job and dependency-install step receive no Expo/API secrets.
@@ -91,7 +91,7 @@ The GitHub checkout has **none of your ignored local `.env` files**. Do not comm
 | `APP_VARIANT`           | `development`                | `production`             |
 | `ANDROID_PACKAGE`       | `site.jagged.planneriti.dev` | `site.jagged.planneriti` |
 | `IOS_BUNDLE_IDENTIFIER` | `site.jagged.planneriti.dev` | `site.jagged.planneriti` |
-| `RUNTIME_VERSION`       | `1.7.0-dev.1`                | `1.7.0`                  |
+| `RUNTIME_VERSION`       | `1.8.0-dev.1`                | `1.8.0`                  |
 
 To change a native runtime, edit the selected profile's committed `RUNTIME_VERSION`. Editing only a local `.env` will not change the profile value. In Expo's environment settings, also add `RUNTIME_VERSION` with **Plain text** visibility to each matching EAS environment (`development`, `preview` for beta, and `production`), using the same value as its build profile. This supplies the runtime for OTA publishing: `eas update` selects an environment but does not read the build profile's `env` block. Keep `RELEASE_VERSION` aligned in the EAS environment when you want the same displayed version in OTA updates.
 
@@ -122,7 +122,7 @@ Install the development APK and run `pnpm dev` for Metro. It is an Expo developm
 
 ## Runner toolchain and limitations
 
-- The runner is **Ubuntu 24.04**, with Node **24.19.0** from `.node-version`, pnpm **11.1.2** from `packageManager`, EAS CLI **25.3.0**, and Temurin **Java 21**. The workflow installs Android command-line tools **23.0 / 16111833**, SDK platform **37.0**, build tools **37.0.0**, NDK **27.1.12297006**, and CMake **3.22.1** for this Expo SDK 58 / React Native 0.88 project. Update these alongside future SDK/native dependency upgrades. The SDK's platform package is named `platforms;android-37.0`.
+- The runner is **Ubuntu 24.04**, with Node **24.19.0** from `.node-version`, pnpm **11.1.2** from `packageManager`, EAS CLI **25.3.0**, and Temurin **Java 21**. The workflow installs Android command-line tools **23.0 / 16111833**, SDK platform **37.0**, build tools **37.0.0**, NDK **27.1.12297006**, and CMake **3.22.1** for this Expo SDK 59 / React Native 0.89 project. Update these alongside future SDK/native dependency upgrades. The SDK's platform package is named `platforms;android-37.0`.
 - Local builds **ignore EAS software/image version customization**. The workflow, not an EAS worker image or `eas.json` toolchain fields, installs the tools used here. Java/SDK/NDK setup is mandatory. Your Windows computer does not need a local Android toolchain to dispatch this Linux workflow.
 - EAS local build caching is unsupported, so the old **Clear EAS cache** input is removed. GitHub caches pnpm downloads only; native Gradle/EAS working directories are ephemeral and never uploaded/cached with credentials. Native compilation may take longer than a warm cloud build. Unrelated preinstalled hosted-runner SDKs are removed to free disk; native parallelism is bounded to two workers. If future dependencies exceed standard runner resources, change `runs-on` to a larger suitably provisioned runner.
 - **Quality gates:** frozen dependency installation, formatting, lint, TypeScript, Jest, and Python artifact/configuration tests must pass. Existing lint warnings are nonfatal; errors fail. After compilation, the local APK/AAB must exist, match the profile's archive structure, pass ZIP CRC checks, and receive a checksum before upload. These checks do not replace runtime testing or Play validation.
